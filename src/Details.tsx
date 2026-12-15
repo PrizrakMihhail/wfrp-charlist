@@ -1,0 +1,224 @@
+import { useState } from 'react'
+import { Backpack, Coins, Dices, NotebookPen, Plus, ScrollText, Search, Shield,
+  Sparkles, Medal, Trash2 } from 'lucide-react'
+import { statKeys, fourthKeys, recalc, carryingCapacity, skillTarget, type Skill, type Character, type Attribute } from './model'
+import { catalogue, zones } from './library'
+import { careerSkills, labels2, names4, catalogue4, splitSkills } from './fourth'
+import { Reference } from './Reference'
+import talents4 from './data/4e/talents.json'
+import peoples from './data/4e/peoples.json'
+import talents from './data/talents.json'
+import { Edit, Panel, Form, Modal, NumberField, field, num, type SheetProps } from './ui'
+
+function DropEntry({ name, remove }: { name: string; remove: () => void }) {
+  const [confirm, setConfirm] = useState(false)
+  const [error, setError] = useState('')
+  function onRemove() {
+    try { remove() }
+    catch (e) { setError(e instanceof Error && e.name === 'Error' ? e.message : 'Не удалось сохранить изменения.') }
+  }
+  return confirm ? <><div className="split">
+    <button type="button" className="quiet danger" onClick={onRemove}>Да, удалить запись</button>
+    <button type="button" className="quiet" onClick={() => setConfirm(false)}>Оставить</button>
+  </div>{error && <p className="error" role="alert">{error}</p>}</> : <button type="button" className="quiet danger" onClick={() => setConfirm(true)}>
+    <Trash2 /> Удалить {name}</button>
+}
+
+const ranks = ['Не изучен', 'Изучен', 'Мастерство +10', 'Мастерство +20']
+const normalized = (name: string) => name.trim().toLowerCase()
+export function Skills({ c, save, roll }: SheetProps) {
+  const [search, setSearch] = useState('')
+  const [filter, setFilter] = useState('Все')
+  const [edit, setEdit] = useState<Skill>()
+  const statNames = c.fourth ? names4 : labels2
+  const pro = c.fourth ? 'Профессиональные' : 'Продвинутые'
+  const jobSkills = careerSkills(c)
+  const racial = splitSkills(peoples.find(p => p.name === c.race)?.skills ?? '')
+  const suggestions = [...new Set([...jobSkills, ...racial])].flatMap(name => {
+    const base = catalogue4.find(s => s.name === name.split(' (')[0])
+    return base && name !== base.name ? [{ ...base, name }] : []
+  })
+  const list = c.fourth ? [...catalogue4, ...suggestions] : catalogue
+  const known = new Set(c.skills.map(s => normalized(s.name)))
+  const rows = [...c.skills, ...list.filter(s => !known.has(normalized(s.name))).map(s => ({ ...s, level: 0 }))]
+    .filter(s => s.name.toLowerCase().includes(search.trim().toLowerCase()))
+    .filter(s => filter === 'Все' || (filter === 'Изученные' ? s.level > 0 : filter === 'Карьера'
+      ? jobSkills.includes(s.name) : filter === 'Народ' ? racial.includes(s.name) : (filter === 'Базовые') === s.basic))
+  const index = c.skills.findIndex(s => s === edit)
+  const close = () => setEdit(undefined)
+  function commit(data: FormData) {
+    const name = field(data, 'name')
+    if (!name) throw new Error('Введите название навыка.')
+    if (c.skills.some((s, i) => normalized(s.name) === normalized(name) && i !== index))
+      throw new Error('Этот навык уже есть в листе.')
+    const entry = { name, stat: field(data, 'stat') as Attribute, basic: field(data, 'kind') === 'basic', level: num(data, 'level') }
+    const skills = [...c.skills]
+    skills[index === -1 ? skills.length : index] = entry
+    save({ ...c, skills })
+  }
+  return <Panel title="Навыки" icon={ScrollText} action={<button className="quiet"
+    onClick={() => setEdit({ name: '', stat: 'int', basic: false, level: 1 })}><Plus />Свой навык</button>}>
+    <div className="toolbar">
+      <label className="search"><Search /><input type="search" aria-label="Поиск навыка" placeholder="Найти навык" value={search} onChange={e => setSearch(e.target.value)} /></label>
+      <div className="options">{['Все', 'Изученные', 'Базовые', pro, ...(c.fourth ? ['Карьера','Народ'] : [])].map(name =>
+        <button key={name} onClick={() => setFilter(name)} aria-pressed={name === filter}>{name}</button>)}</div>
+    </div>
+    <div className="skills">
+      {rows.map((s, i) => {
+        const target = skillTarget(c, s)
+        return <div key={i} className="skill">
+          <button className="description" onClick={() => setEdit(s)}>
+            <b>{s.name}</b>
+            <small>{statNames[s.stat][1]} · {s.basic ? 'Базовый' : c.fourth ? 'Профессиональный' : 'Продвинутый'} · {c.fourth ? '+' + s.level : ranks[s.level]}</small>
+          </button>
+          <button className="quiet" disabled={target === null} aria-label={'Проверка · ' + s.name}
+            onClick={() => roll({ name: s.name, target: target! })}>
+            {target !== null ? <><Dices />{target}%</> : '—'}
+          </button>
+          <Edit what={'навык «' + s.name + '»'} onClick={() => setEdit(s)} />
+        </div>
+      })}
+    </div>
+    {!rows.length && <p className="hint">Навыков по этому фильтру нет.</p>}
+    {edit && <Modal title={edit.name || 'Свой навык'} close={close}>
+      <Form close={close} submit={commit}>
+        <label>Название<input name="name" required maxLength={120} defaultValue={edit.name} /></label>
+        <div className="fields">
+          <label>Характеристика<select name="stat" defaultValue={edit.stat}>
+            {(c.fourth ? fourthKeys : statKeys).map(key => <option value={key} key={key}>{statNames[key][1]}</option>)}
+          </select></label>
+          <label>Тип<select name="kind" defaultValue={edit.basic ? 'basic' : 'advanced'}>
+            <option value="basic">Базовый</option><option value="advanced">{c.fourth ? 'Профессиональный' : 'Продвинутый'}</option>
+          </select></label>
+        </div>
+        {c.fourth ? <NumberField name="level" label="Повышения навыка" value={index === -1 ? 1 : edit.level} /> : <label>Владение<select name="level" defaultValue={index === -1 ? 1 : edit.level}>
+          {ranks.map((rank, i) => <option value={i} key={rank}>{rank}</option>)}
+        </select></label>}
+        {index !== -1 && <DropEntry name="из листа" remove={() => {
+          save({ ...c, skills: c.skills.filter(s => s !== edit) })
+          close()
+        }} />}
+      </Form>
+    </Modal>}
+  </Panel>
+}
+
+const sections = {
+  talents: { title: 'Таланты и черты', single: 'талант', icon: Medal },
+  items: { title: 'Инвентарь', single: 'предмет', icon: Backpack },
+  spells: { title: 'Заклинания', single: 'заклинание', icon: Sparkles },
+}
+type List = keyof typeof sections
+
+export function Entries({ c, save, list }: SheetProps & { list: List }) {
+  const [choosing, choose] = useState(false)
+  const [index, setIndex] = useState<number>()
+  const selected = index !== undefined ? c[list][index] : undefined
+  const { title, single, icon } = sections[list]
+  const close = () => setIndex(undefined)
+  function commit(data: FormData) {
+    const name = field(data, 'name')
+    if (!name) throw new Error('Введите название.')
+    const entry = { name, notes: field(data, 'notes'),
+      ...(c.fourth && list === 'talents' ? { rank: num(data, 'rank'), trait: field(data,'type') === 'trait' } : {}) }
+    const entries = [...c[list]]
+    entries[index!] = list === 'items' ? { ...entry, quantity: num(data, 'quantity'), weight: num(data, 'weight') }
+      : list === 'spells' ? { ...entry, casting: num(data, 'casting') } : entry
+    save(recalc({ ...c, [list]: entries }))
+  }
+  const add = () => setIndex(c[list].length)
+  return <div className={list === 'items' ? 'inventory' : ''}>
+    {choosing && <Modal title="Добавить из справочника" wide close={() => choose(false)}>
+      <Reference c={c} save={save} kind={list} close={() => choose(false)} />
+    </Modal>}
+    <Panel title={c.fourth && list === 'spells' ? 'Магия и чудеса' : title} icon={icon} action={<button className="quiet" onClick={add}><Plus />Добавить</button>}>
+      {c.fourth && <button className="outline from-book" onClick={() => choose(true)}><ScrollText />Из справочника</button>}
+      {list === 'items' && <p className="hint">Общая нагрузка · {c.items.reduce((sum, i) => sum + i.weight * i.quantity, 0).toLocaleString('ru-RU')}{c.fourth && ' / ' + carryingCapacity(c)}</p>}
+      {list === 'spells' && !c.fourth && <p className="hint">Магия · {c.magic}</p>}
+      {c[list].map((entry, i) => <div key={i} className="entry">
+        <button className="description" onClick={() => setIndex(i)}>
+          <b>{entry.name}{'rank' in entry && entry.rank ? ' · ' + entry.rank : ''}{'trait' in entry && entry.trait && ' · Черта'}</b>
+          {'quantity' in entry && <small>{entry.quantity} шт. · Нагрузка за единицу {entry.weight}</small>}
+          {'casting' in entry && (!c.fourth || entry.casting > 0) && <small>{c.fourth ? 'Порог' : 'Число сотворения'} · {entry.casting}</small>}
+          {entry.notes && <span>{entry.notes}</span>}
+        </button>
+        <Edit what={single} onClick={() => setIndex(i)} />
+      </div>)}
+      {!c[list].length && <div className="empty-list">
+        <button className="outline" onClick={add}><Plus />Добавить {single}</button>
+      </div>}
+    </Panel>
+    {list === 'items' && <Equipment c={c} save={save} />}
+    {index !== undefined && <Modal title={(selected ? 'Изменить ' : 'Добавить ') + single} close={close}>
+      <Form close={close} submit={commit}>
+        <label>Название<input name="name" required maxLength={120} defaultValue={selected?.name}
+          placeholder={list === 'talents' ? 'Выберите из списка или введите своё' : undefined}
+          list={list === 'talents' ? 'talents' : undefined} /></label>
+        <datalist id="talents">{(c.fourth ? talents4.map(t => t.name) : talents).map(t => <option key={t}>{t}</option>)}</datalist>
+        {c.fourth && list === 'talents' && <div className="fields">
+          <label>Тип<select name="type" defaultValue={c.talents[index]?.trait ? 'trait' : 'talent'}>
+            <option value="talent">Талант</option><option value="trait">Черта</option>
+          </select></label>
+          <NumberField name="rank" label="Уровень" value={c.talents[index]?.rank ?? 1} />
+        </div>}
+        {list === 'items' && <div className="fields">
+          <NumberField label="Количество" name="quantity" max={999999} value={c.items[index]?.quantity ?? 1} />
+          <NumberField label="Нагрузка за единицу" name="weight" max={999999} decimal value={c.items[index]?.weight ?? 0} />
+        </div>}
+        {list === 'spells' && <NumberField name="casting" label="Число сотворения" value={c.spells[index]?.casting ?? 0} />}
+        <label>Описание и эффекты<textarea name="notes" maxLength={20000} defaultValue={selected?.notes} /></label>
+        {selected && <DropEntry name={single} remove={() => {
+          save(recalc({ ...c, [list]: c[list].filter((_, i) => i !== index) }))
+          close()
+        }} />}
+      </Form>
+    </Modal>}
+  </div>
+}
+
+function Equipment({ c, save }: Pick<SheetProps, 'c' | 'save'>) {
+  const [editing, setEditing] = useState(false)
+  const close = () => setEditing(false)
+  const money = { gold: 'Золотые кроны', silver: 'Серебряные шиллинги', copper: 'Медные пенни' }
+  const parts = Object.keys(zones) as (keyof typeof zones)[]
+  const coins = Object.keys(money) as (keyof typeof money)[]
+  const action = <Edit what="снаряжение и деньги" onClick={() => setEditing(true)} />
+  return <div className="stack">
+    <Panel icon={Coins} title="Кошелёк" action={action}>
+      {coins.map(k => <div className="split row" key={k}>{money[k]} <b>{c[k]}</b></div>)}
+    </Panel>
+    <Panel icon={Shield} title="Очки брони" action={action}>
+      {parts.map(k => <div className="split row" key={k}>{zones[k]} <b>{c.armour[k]}</b></div>)}
+    </Panel>
+    {editing && <Modal title="Кошелёк и броня" close={close}>
+      <Form close={close} submit={data => {
+        const armour = { ...c.armour }
+        for (const k of parts) armour[k] = num(data, k)
+        save({ ...c, armour, gold: num(data, 'gold'), silver: num(data, 'silver'), copper: num(data, 'copper') })
+      }}>
+        {coins.map(k => <NumberField key={k} label={money[k]} name={k} value={c[k]} max={999999} />)}
+        <h3>Очки брони</h3>
+        <div className="fields">{parts.map(k => <NumberField key={k} label={zones[k]} name={k} value={c.armour[k]} />)}</div>
+      </Form>
+    </Modal>}
+  </div>
+}
+
+export function Notes({ c, save }: SheetProps) {
+  const [editing, setEditing] = useState(false)
+  const extra = { effects:'Состояния и эффекты', shortGoal:'Краткосрочная цель', longGoal:'Долгосрочная цель', party:'Группа' }
+  const fields = c.fourth ? Object.keys(extra) as (keyof typeof extra)[] : []
+  const labels = { notes: 'Заметки игрока', history: 'Предыстория', appearance: 'Внешность' }
+  const keys = Object.keys(labels) as (keyof typeof labels)[]
+  return <Panel title="Заметки" icon={NotebookPen} action={<Edit what="заметки" label onClick={() => setEditing(true)} />}>
+    {keys.map(k => <article key={k}><h3>{labels[k]}</h3><p>{c[k] || '—'}</p></article>)}
+    {fields.map(k => <article key={k}><h3>{extra[k]}</h3><p>{c.fourth![k] || '—'}</p></article>)}
+    {editing && <Modal title="Заметки" wide close={() => setEditing(false)}>
+      <Form close={() => setEditing(false)} submit={data => save({ ...c, notes: field(data, 'notes'), history: field(data, 'history'), appearance: field(data, 'appearance'),
+        ...(c.fourth ? { fourth: { ...c.fourth, ...Object.fromEntries(fields.map(k => [k,field(data,k)])) } } : {}) })}>
+        {fields.map(k => <label key={k}>{extra[k]}<textarea name={k} defaultValue={c.fourth![k]} maxLength={20000} /></label>)}
+        {keys.map(k => <label key={k}>{labels[k]}<textarea name={k} defaultValue={c[k]} maxLength={20000} /></label>)}
+      </Form>
+    </Modal>}
+  </Panel>
+}

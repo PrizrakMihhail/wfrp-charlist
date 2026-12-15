@@ -1,0 +1,158 @@
+{
+  "format": "wfrp-4e",
+  "version": 1,
+  "character": {
+    "id": "734a1232-934a-4ae4-a5fd-ca86bf6dd1e3",
+    "updatedAt": "2026-12-15T20:05:22.679Z",
+    "name": "Конрад Вольф",
+    "race": "Люди (рейкландцы)",
+    "career": "Охотник за головами",
+    "portrait": 0,
+    "age": "34",
+    "origin": "Альтдорф, Рейкланд",
+    "appearance": "",
+    "history": "",
+    "notes": "",
+    "fourth": {
+      "resilience": 2,
+      "resolve": 2,
+      "advantage": 0,
+      "corruption": 1,
+      "levelId": 226,
+      "motivation": "Справедливость",
+      "sign": "",
+      "shortGoal": "",
+      "longGoal": "",
+      "party": "",
+      "effects": "",
+      "woundAdjustment": 0
+    },
+    "stats": {
+      "ws": {
+        "base": 36,
+        "advances": 5
+      },
+      "bs": {
+        "base": 38,
+        "advances": 8
+      },
+      "s": {
+        "base": 31,
+        "advances": 0
+      },
+      "t": {
+        "base": 33,
+        "advances": 5
+      },
+      "ag": {
+        "base": 37,
+        "advances": 5
+      },
+      "int": {
+        "base": 32,
+        "advances": 0
+      },
+      "wp": {
+        "base": 34,
+        "advances": 5
+      },
+      "fel": {
+        "base": 29,
+        "advances": 0
+      },
+      "i": {
+        "base": 35,
+        "advances": 0
+      },
+      "dex": {
+        "base": 32,
+        "advances": 0
+      }
+    },
+    "attacks": 0,
+    "movement": 4,
+    "magic": 0,
+    "insanity": 0,
+    "wounds": 9,
+    "maxWounds": 12,
+    "fortune": 3,
+    "fate": 4,
+    "xp": 1250,
+    "spentXP": 900,
+    "skills": [
+      {
+        "name": "Наблюдательность",
+        "stat": "i",
+        "basic": true,
+        "level": 10
+      },
+      {
+        "name": "Интуиция",
+        "stat": "i",
+        "basic": true,
+        "level": 5
+      },
+      {
+        "name": "Скрытность",
+        "stat": "ag",
+        "basic": true,
+        "level": 5
+      },
+      {
+        "name": "Выслеживание",
+        "stat": "i",
+        "basic": false,
+        "level": 5
+      },
+      {
+        "name": "Стойкость",
+        "stat": "t",
+        "basic": true,
+        "level": 5
+      },
+      {
+        "name": "Атлетика",
+        "stat": "ag",
+        "basic": true,
+        "level": 5
+      }
+    ],
+    "talents": [
+      {
+        "name": "Тень",
+        "notes": "",
+        "rank": 1
+      },
+      {
+        "name": "Меткость",
+        "notes": "",
+        "rank": 1
+      },
+      {
+        "name": "Сильная спина",
+        "notes": "",
+        "rank": 1
+      }
+    ],
+    "items": [
+      {
+        "name": "Верёвка (10 ярдов)",
+        "quantity": 1,
+        "weight": 1,
+        "notes": ""
+      }
+    ],
+    "spells": [],
+    "gold": 7,
+    "silver": 12,
+    "copper": 4,
+    "armour": {
+      "head": 0,
+      "body": 0,
+      "leftArm": 0,
+      "rightArm": 0,
+      "leftLeg": 0,
+      "rightLeg": 0
+    }
+  }
+}

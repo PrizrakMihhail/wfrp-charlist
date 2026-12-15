@@ -1,0 +1,9 @@
+[
+  {"id":1,"name":"Люди","book":"Книга правил","base":{"ws":20,"bs":20,"s":20,"t":20,"i":20,"ag":20,"dex":20,"int":20,"wp":20,"fel":20},"size":"normal","fate":2,"resilience":1,"extra":3,"movement":4,"en":"Human"},
+  {"id":2,"name":"Гномы","book":"Книга правил","base":{"ws":30,"bs":20,"s":20,"t":30,"i":20,"ag":10,"dex":30,"int":20,"wp":40,"fel":10},"size":"normal","fate":0,"resilience":2,"extra":2,"movement":3,"en":"Dwarf"},
+  {"id":3,"name":"Полурослики","book":"Книга правил","base":{"ws":10,"bs":30,"s":10,"t":20,"i":20,"ag":20,"dex":30,"int":20,"wp":30,"fel":30},"size":"small","fate":0,"resilience":2,"extra":3,"movement":3,"en":"Halfling"},
+  {"id":4,"name":"Высшие эльфы","book":"Книга правил","base":{"ws":30,"bs":30,"s":20,"t":20,"i":40,"ag":30,"dex":30,"int":30,"wp":30,"fel":20},"size":"normal","fate":0,"resilience":0,"extra":2,"movement":5,"en":"High Elf"},
+  {"id":5,"name":"Лесные эльфы","book":"Книга правил","base":{"ws":30,"bs":30,"s":20,"t":20,"i":40,"ag":30,"dex":30,"int":30,"wp":30,"fel":20},"size":"normal","fate":0,"resilience":0,"extra":2,"movement":5,"en":"Wood Elf"},
+  {"id":6,"name":"Карлики","book":"Неспокойные ночи и трудные дни","base":{"ws":20,"bs":10,"s":10,"t":15,"i":30,"ag":30,"dex":30,"int":30,"wp":40,"fel":15},"size":"small","fate":2,"resilience":0,"extra":2,"movement":3,"en":"Gnome"},
+  {"id":7,"name":"Огры","book":"Архивы империи - Том 2","base":{"ws":20,"bs":10,"s":35,"t":35,"i":0,"ag":15,"dex":10,"int":10,"wp":20,"fel":10},"size":"large","fate":0,"resilience":3,"extra":1,"movement":6,"en":"Ogre"}
+]

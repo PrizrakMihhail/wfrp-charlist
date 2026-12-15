@@ -1,0 +1,152 @@
+import { useState } from 'react'
+import { Dices } from 'lucide-react'
+import { createCharacter, createFourth, fourthKeys, profileOf, recalc, health, resourceLimits, statKeys, type Character, type Edition } from './model'
+import { labels2, names4 } from './fourth'
+import { CareerFields, careerValues } from './FourthFields'
+import peoples from './data/4e/peoples.json'
+import races from './data/races.json'
+import careers from './data/careers.json'
+import { Avatar, Form, Modal, NumberField, field, num } from './ui'
+
+type EditorProps = { c: Character; save: (c: Character) => void; close: () => void }
+
+export function Identity({ c, save, close, edition = 2 }: Omit<EditorProps, 'c'> & { c?: Character; edition?: Edition }) {
+  const four = edition === 4
+  const species = four ? peoples : races
+  const generate = four ? createFourth : createCharacter
+  const statNames = four ? names4 : labels2
+  const keys = four ? fourthKeys : statKeys
+  const [portrait, setPortrait] = useState(c?.portrait ?? 0)
+  const [profile, setProfile] = useState(() => c ?? generate('Новый персонаж', species[0].name, ''))
+  function reroll(race: string) {
+    setProfile(generate('Новый персонаж', race, ''))
+  }
+  function submit(form: FormData) {
+    const name = field(form, 'name')
+    if (!name) throw new Error('Укажите имя персонажа.')
+    const updated = { ...profile, stats: { ...profile.stats }, name, portrait, race: field(form, 'race'), career: field(form, 'career'),
+      age: field(form, 'age'), origin: field(form, 'origin') }
+    if (four) Object.assign(updated, careerValues(form, profile))
+    if (!c) {
+      for (const key of keys) updated.stats[key] = { base: num(form, key), advances: 0 }
+      if (updated.fourth) {
+        const p = profileOf(updated.race)!
+        const resilience = num(form, 'resilience')
+        const fate = num(form, 'fate')
+        if (fate < p.fate || resilience < p.resilience || fate + resilience !== p.fate + p.resilience + p.extra)
+          throw new Error('Распределите ровно ' + p.extra + ' доп. п. между судьбой (' + p.fate + ') и упорством (' + p.resilience + ').')
+        updated.fourth.resolve = updated.fourth.resilience = resilience
+      } else updated.maxWounds = updated.wounds = num(form, 'maxWounds')
+      updated.fate = updated.fortune = num(form, 'fate')
+      updated.movement = num(form, 'movement')
+    }
+    save(recalc(updated, !c))
+  }
+  return <Modal title={c ? 'Профиль персонажа' : 'Новый персонаж'} close={close} wide>
+    <Form close={close} submit={submit} label={c ? 'Сохранить' : 'Создать персонажа'}>
+      <div className="portraits">
+        {Array.from({ length: 8 }, (_, i) =>
+          <button key={i} type="button" aria-pressed={i === portrait} aria-label={'Портрет ' + (i + 1)}
+            onClick={() => setPortrait(i)}><Avatar index={i} /></button>)}
+      </div>
+      <label>Имя персонажа<input name="name" required maxLength={120} defaultValue={c?.name} placeholder="Имя и фамилия" /></label>
+      <div className="fields">
+        <label>{four ? 'Народ' : 'Раса'}{c ? <input name="race" list="races" maxLength={120} defaultValue={c.race} /> :
+          <select name="race" value={profile.race} onChange={e => {
+            reroll(e.target.value)
+            const group = profileOf(e.target.value)?.id ?? 1
+            setPortrait((four ? [0, 2, 6, 4, 4, 6, 2][group - 1] : e.target.selectedIndex * 2) + portrait % 2)
+          }}>
+            {species.map(r => <option key={r.name}>{r.name}</option>)}
+          </select>}</label>
+        <datalist id="races">{species.map(r => <option key={r.name}>{r.name}</option>)}</datalist>
+        {four ? <CareerFields c={profile} creating={!c} /> : <label>Карьера<input name="career" maxLength={120} list="careers" defaultValue={c?.career} placeholder="Из списка или своя" /></label>}
+        <datalist id="careers">{careers.map(name => <option key={name}>{name}</option>)}</datalist>
+        <label>Возраст<input name="age" maxLength={120} defaultValue={c?.age} placeholder="В годах" /></label>
+        <label>Родина<input name="origin" maxLength={120} defaultValue={c?.origin} placeholder="Город, провинция" /></label>
+      </div>
+      {c ? <p className="hint">Изменения профиля сохранят текущие характеристики и навыки.</p> : <>
+        <div className="split"><h3>Начальные значения</h3>
+          <button type="button" className="quiet" onClick={() => reroll(profile.race)}><Dices />Перебросить</button>
+        </div>
+        <div key={profile.id}>
+          <div className={four ? 'fields ten' : 'fields eight'}>{keys.map(key =>
+            <NumberField key={key} name={key} label={statNames[key][0]} value={profile.stats[key]!.base} />)}</div>
+          <div className="fields three">
+            {profile.fourth ? <NumberField name="resilience" label="Упорство" value={profile.fourth.resilience} />
+              : <NumberField name="maxWounds" label="Раны" value={profile.maxWounds} />}
+            <NumberField name="fate" label="Судьба" value={profile.fate} />
+            <NumberField name="movement" label="Движение" value={profile.movement} />
+          </div>
+        </div>
+        {four ? <p className="hint">Дополнительные пункты уже распределены. Можно перераспределить {profileOf(profile.race)!.extra} между судьбой (от {profileOf(profile.race)!.fate}) и упорством (от {profileOf(profile.race)!.resilience}). Здоровье рассчитается при создании. Навыки и таланты выберите в листе.</p> : <p className="hint">Значения сгенерированы для выбранной расы. Их можно заменить своими. Навыки, таланты и первое повышение добавьте в листе.</p>}
+      </>}
+    </Form>
+  </Modal>
+}
+
+export function Characteristics({ c, save, close }: EditorProps) {
+  const statNames = c.fourth ? names4 : labels2
+  const keys = c.fourth ? fourthKeys : statKeys
+  function submit(form: FormData) {
+    const stats = { ...c.stats }
+    for (const key of keys) stats[key] = { base: num(form, key), advances: num(form, '+' + key) }
+    if (c.fourth) return save(recalc({ ...c, stats, movement: num(form, 'movement') }))
+    save({ ...c, stats, attacks: num(form, 'attacks'), movement: num(form, 'movement'), magic: num(form, 'magic') })
+  }
+  return <Modal title="Характеристики" close={close} wide>
+    <Form close={close} submit={submit}>
+      <div className="stat-edit">
+        <div><span>Характеристика</span><span>Начало</span><span>Прирост</span></div>
+        {keys.map(key => <div key={key}>
+          <span>{statNames[key][1]}</span>
+          {(['base', 'advances'] as const).map(prop => <input key={prop} type="number" min="0" max="999" required inputMode="numeric"
+            name={prop === 'base' ? key : '+' + key} defaultValue={c.stats[key]![prop]}
+            aria-label={statNames[key][1] + (prop === 'base' ? ', начало' : ', прирост')} onFocus={e => e.currentTarget.select()} />)}
+        </div>)}
+      </div>
+      <p className="hint">Введите суммарный прирост в пунктах. Опыт учитывается отдельно.</p>
+      <div className="fields three">
+        {!c.fourth && <NumberField name="attacks" label="Атаки" value={c.attacks} />}
+        <NumberField name="movement" label="Движение" value={c.movement} />
+        {!c.fourth && <NumberField name="magic" label="Магия" value={c.magic} />}
+      </div>
+    </Form>
+  </Modal>
+}
+
+export function Resources({ c, save, close }: EditorProps) {
+  function submit(form: FormData) {
+    const wounds = num(form, 'wounds'), maxWounds = num(form, 'maxWounds')
+    const fate = num(form, 'fate'), fortune = num(form, 'fortune')
+    if (c.fourth) {
+      const resilience = num(form, 'resilience'), resolve = num(form, 'resolve')
+      const limits = resourceLimits({ ...c, fate, fourth: { ...c.fourth, resilience } })
+      if (resolve > limits.resolve || fortune > limits.fortune || wounds > maxWounds)
+        throw new Error('Здоровье, удача или решимость превышают максимум.')
+      return save({ ...c, wounds, maxWounds, fortune, fate, fourth: { ...c.fourth,
+        resilience, resolve, corruption: num(form, 'corruption'), advantage: num(form, 'advantage'),
+        woundAdjustment: maxWounds - health(c) } })
+    }
+    if (wounds > maxWounds) throw new Error('Текущие раны превышают максимум.')
+    if (fortune > fate) throw new Error('Очков удачи больше, чем очков судьбы.')
+    save({ ...c, wounds, maxWounds, fortune, fate, insanity: num(form, 'insanity') })
+  }
+  return <Modal title="Состояние" close={close}>
+    <Form close={close} submit={submit}>
+      <div className="fields">
+        <NumberField name="wounds" label={c.fourth ? 'Здоровье' : 'Текущие раны'} value={c.wounds} />
+        <NumberField name="maxWounds" label={c.fourth ? 'Макс. здоровье' : 'Максимум ран'} value={c.maxWounds} />
+        <NumberField name="fortune" label="Очки удачи" value={c.fortune} />
+        <NumberField name="fate" label="Очки судьбы" value={c.fate} />
+        {c.fourth ? <>
+          <NumberField name="resolve" label="Решимость" value={c.fourth.resolve} />
+          <NumberField name="resilience" label="Упорство" value={c.fourth.resilience} />
+          <NumberField name="advantage" label="Преимущество" value={c.fourth.advantage} />
+          <NumberField name="corruption" label="Скверна" value={c.fourth.corruption} />
+        </> : <NumberField name="insanity" label="Очки безумия" value={c.insanity} />}
+      </div>
+      {c.fourth && <p className="hint">Здоровье по характеристикам и таланту «Здоровяк» — {health(c)}. Разница с введённым максимумом сохранится как поправка.</p>}
+    </Form>
+  </Modal>
+}

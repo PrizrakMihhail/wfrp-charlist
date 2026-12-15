@@ -1,0 +1,99 @@
+.edition-picker {
+  display: flex; margin-bottom: 16px; padding: 3px; border: 1px solid #554932;
+  border-radius: 7px; background: #101011; flex: none;
+}
+.edition-picker button { flex: 1; min-height: 40px; border-radius: 4px; color: var(--faint); font-size: 14px }
+.edition-picker button[aria-pressed=true] { color: #ffda95; background: #463823; box-shadow: inset 0 0 0 1px #816542 }
+.header-content { gap: clamp(14px,1.8vw,25px) }
+.edition-4 .stat-grid { grid-template-columns: minmax(100px,1.85fr) repeat(10,minmax(0,1fr)) }
+.edition-4 .track { min-height: 51px; gap: 12px }
+.edition-4 .track:has(.bar) { min-height: 64px }
+.edition-4 .track:last-child { margin-bottom: -8px }
+.edition-4 .stat-labels span, .edition-4 .stat-labels span:last-child { padding-left: 10px }
+.edition-4 .secondary span { font-size: 12px; padding-inline: 3px }
+.resolve { --accent: #82aed3; --dark: #4974a7 }
+.advantage { --accent: #e2bc7d }
+.corruption { --accent: #ac90d0 }
+.progression { grid-column: 1/-1 }
+.progression p { color: #ccc5bb; margin: 8px 0; overflow-wrap: anywhere }
+.progression article { margin-top: 16px; padding-bottom: 0 }
+.fields.ten { grid-template-columns: repeat(5,minmax(0,1fr)); margin-bottom: 16px }
+.from-book { margin: 0 0 16px }
+.career-roll { display: grid; align-content: center; justify-items: start; color: var(--faint); font-size: 13px }
+.codex select { width: auto; max-width: 100% }
+.codex .description { display: flex; font-weight: 500; line-height: 1.55 }
+.codex .description span { font-size: 14px; color: #d7d1c7 }
+.codex .description small { color: var(--gold) }
+.codex .icon { display: inline-flex; align-items: center; justify-content: center }
+.codex a:hover { color: var(--gold) }
+.codex .entry { gap: 8px }
+.codex .hint { margin-bottom: 14px }
+@media(max-width: 1040px) {
+  .header-content .separator { display: none }
+  .edition-4 .tabs { gap: 14px }
+}
+@media(max-width: 915px) {
+  .edition-4 .tabs { gap: 6px }
+  .edition-4 .tabs button { font-size: 13px; gap: 5px }
+  .edition-4 .xp-values > div { min-height: 91px }
+}
+@media(max-width: 796px) {
+  .edition-4 .tabs button { flex-direction: column; font-size: 11px; gap: 2px; padding: 0 2px }
+}
+@media(max-width: 720px) {
+  .edition-4 .stat-grid { grid-template-columns: 78px repeat(10,minmax(0,1fr)) }
+  .edition-4 .stat-labels span, .edition-4 .stat-labels span:last-child { padding-left: 5px }
+  .edition-4 .xp-values > div { min-height: 0 }
+  .edition-4 .track { min-height: 58px }
+  .edition-4 .track:has(.bar) { min-height: 72px }
+  .header-content { gap: 10px }
+}
+@media(max-width: 525px) {
+  .edition-4 .stat-grid { grid-template-columns: 62px repeat(10,minmax(0,1fr)) }
+  .edition-4 .stat > strong { font-size: clamp(16px,4.7vw,22px) }
+  .edition-4 .stat > .stat-head { font-size: 10px }
+  .edition-4 .stat-labels span, .edition-4 .stat-labels span:last-child { font-size: 10px; padding-left: 3px }
+  .edition-4 .tabs { padding: 0 6px; gap: 3px; width: 100% }
+  .edition-4 .tabs button { font-size: clamp(9px,2.52vw,11px); padding: 0 }
+  .header-content { gap: 7px }
+  .roster-link span { display: none }
+  .roster-link { margin-left: auto }
+  .login { margin: 0 }
+}
+@media(max-width: 398px) {
+  .brand div { font-size: 14px }
+  .brand span { font-size: 6px }
+  .brand img { width: 30px }
+  .roster-link { padding: 0 }
+  .edition-4 .stat { font-size: 10.5px }
+}
+@media(max-width: 354px) {
+  .brand div { display: none }
+  .edition-4 .stat-grid { grid-template-columns: 54px repeat(10,minmax(0,1fr)) }
+  .edition-4 .stat-labels span, .edition-4 .stat-labels span:last-child { font-size: 9px }
+  .edition-4 .track { gap: 6px; font-size: 13px }
+  .edition-4 .tabs button { font-size: 8.5px }
+}
+
+.development { display:grid; grid-template-columns: minmax(0,1.05fr) minmax(0,1fr); gap:20px; align-items:start }
+.development .stack { min-width:0 }
+.development .stack:only-child { grid-column:1/-1 }
+.training .options { flex-wrap:wrap; margin-block:14px; gap:5px }
+.training .options button { flex:auto; padding-inline:8px }
+.training form { display:grid; gap:16px; margin-top:16px }
+.training form > * { min-width:0; margin:0 }
+.training textarea { min-height:65px }
+.advance-cost { display:grid; align-content:center; font-size:14px; color:var(--faint) }
+.advance-cost strong,.xp-history strong { color:var(--gold); font-size:19px }
+.xp-history .success { color:#91c8a9 }
+.xp-link { margin:12px auto 0 }
+.xp-history .description span { white-space:pre-wrap; overflow-wrap:anywhere }
+.xp-history .description { min-width:0; overflow-wrap:anywhere }
+.xp-history .entry { gap:8px }
+.xp .panel-title,.xp-history .panel-title { flex-wrap:wrap }
+.edition-4 .tabs { gap:clamp(4px,1.4vw,24px); justify-content:space-between }
+@media(max-width:1050px){.edition-4 .tabs button { padding-inline:2px; font-size:13px;gap:4px }}
+@media(max-width:900px){.development {grid-template-columns:minmax(0,1fr)} .edition-4 .tabs button { flex-direction:column; font-size:11px }}
+@media(max-width:600px){.edition-4 .tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:0 } .edition-4 .tabs button { height:46px; gap:2px } .xp .panel-title .quiet,.xp-history .panel-title .quiet {font-size:12px} }
+
+.development .xp { grid-area:auto }

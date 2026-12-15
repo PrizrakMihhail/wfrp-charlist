@@ -1,3 +1,4 @@
+import { Qualities } from './Qualities'
 import { useState } from 'react'
 import { UserRound, Dices } from 'lucide-react'
 import { field, Form, Modal, Edit, Panel, type SheetProps } from './ui'
@@ -84,15 +85,15 @@ export function PlayerSheet({c,roll,save}:SheetProps){
     <h3>Оружие</h3>
     <div className="paper-scroll"><table className="weapon-table"><thead><tr><th>Название / тип</th><th>Навык</th><th>Бросок</th><th>Урон</th><th>Длина / дальность</th><th>Вес</th><th>Особенности</th></tr></thead>
     <tbody>{items.filter(t=>weapon(t)&&isWorn(t)).map((t,i)=><tr key={i}><td><b>{t.name}</b><br/>{t.type} · {t.hand}</td><td>{t.skill}</td>
-      <td>{t.broken?"Сломано":check(t.name,weaponTarget(c,t))}</td><td>{damageText(c,t)}</td><td>{t.reach}</td><td>{t.weight}</td><td>{t.features||'—'}</td></tr>)}</tbody></table></div>
+      <td>{t.broken?"Сломано":check(t.name,weaponTarget(c,t))}</td><td>{damageText(c,t)}</td><td>{t.reach}</td><td>{t.weight}</td><td>{t.features?<Qualities text={t.features}/>:'—'}</td></tr>)}</tbody></table></div>
     <h3>Броня</h3>
     <small>В защите каждой зоны учтён бонус выносливости +{toughness(c)}</small>
     {facts(Object.fromEntries(parts.map(k=>[zones[k],armour[k]])))}
     <div className="paper-scroll"><table className="armour-table"><thead><tr><th>Название / тип</th><th>Зоны</th><th>КБ</th><th>Вес</th><th>Особенности</th></tr></thead>
       <tbody>{items.filter(t=>t.category==='armour'&&isWorn(t)).map((t,i)=><tr key={i}><td><b>{t.name}</b><br/>{t.type}{t.broken?' · Сломано':''}</td>
-        <td>{t.zones?.map(z=><div key={z}>{zones[z]}</div>)}</td><td>{t.zones?.map(z=><div key={z}>{zoneAP(t,z)} / {t.ap??0}</div>)}</td><td>{t.weight}</td><td>{t.features||'—'}</td></tr>)}</tbody></table></div>
+        <td>{t.zones?.map(z=><div key={z}>{zones[z]}</div>)}</td><td>{t.zones?.map(z=><div key={z}>{zoneAP(t,z)} / {t.ap??0}</div>)}</td><td>{t.weight}</td><td>{t.features?<Qualities text={t.features}/>:'—'}</td></tr>)}</tbody></table></div>
     <div className="paper-pair"><div><h3>Имущество и деньги</h3>
-      {items.filter(t=>!isWorn(t)||(!weapon(t)&&t.category!=='armour')).map((t,i)=><p key={i}>{t.name} × {t.quantity} · {t.weight*t.quantity} {t.features}</p>)}
+      {items.filter(t=>!isWorn(t)||(!weapon(t)&&t.category!=='armour')).map((t,i)=><p key={i}>{t.name} × {t.quantity} · {t.weight*t.quantity} {t.features && <Qualities text={t.features}/>}</p>)}
       {facts({Кроны:c.gold,Шиллинги:c.silver,Пенни:c.copper,Вес:items.reduce((n,t)=>n+t.quantity*t.weight,0),Предел:carryingCapacity(c)})}
       <h3>Заклинания и молитвы</h3>{c.spells.map((s,i)=><p key={i}><b>{s.name} · {s.casting}</b> {s.notes}</p>)}</div>
       <div><h3>Амбиции и команда</h3>{facts({'Ближайшая цель':f.shortGoal,'Долгосрочная цель':f.longGoal,Команда:f.party,Участники:p?.team,

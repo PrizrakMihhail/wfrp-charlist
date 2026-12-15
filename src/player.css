@@ -18,6 +18,15 @@
 .folio tr:nth-child(even) {background:#865b2410}
 .folio :is(th,td):first-child {text-align:left}
 .folio button {display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:28px;padding:2px 6px;color:#742e1c;background:#7a3a1810;border-radius:4px;font-weight:800}
+.quality-info {line-height:1.55}
+.quality-info small {color:var(--gold)}
+.quality-info p {margin:12px 0}
+button.quality-link,.folio button.quality-link {
+  display:inline; min-height:0; padding:0; font:inherit; font-weight:650;
+  color:var(--gold); background:none; text-decoration:underline dotted; text-underline-offset:3px
+}
+.folio button.quality-link {color:#78351b}
+button.quality-link:hover {text-decoration-style:solid}
 .folio button:hover {background:#63371f;color:#fff4db}
 .folio button[aria-pressed=true] {background:#40543d;color:white}
 .folio .facts,.paper-steps { display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px 10px;margin:8px 0 }

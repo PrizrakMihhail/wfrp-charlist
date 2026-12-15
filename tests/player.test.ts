@@ -3,7 +3,17 @@ import { exampleFourth } from '../src/fourth'
 import { charSchema, exportJSON, importJSON, current } from '../src/model'
 import { catalogueType, fromBook, gear, protection, weaponTarget, damageText, weapon } from '../src/gear'
 import { sheetSkills } from '../src/Player'
+import { findQuality,qualityText } from '../src/Qualities'
+import reference from '../src/data/4e/reference.json'
 import items from '../src/data/4e/items.json'
+
+it('хранит локальные описания всех свойств и распознаёт значения из каталога',()=>{
+  const qualities=reference.filter(q=>q.source==='quality')
+  expect(qualities).toHaveLength(52)
+  for(const q of qualities) expect(qualityText[q.id]?.length).toBeGreaterThan(30)
+  for(const item of items) for(const name of item.qualities?.split(/, | или /)??[])
+    if(name.trim()) expect(findQuality(name.trim()),name).toBeDefined()
+})
 
 it('разделяет предметы по назначению независимо от названия группы',()=>{
   const results=(type:string)=>items.filter(t=>catalogueType(t)===type)

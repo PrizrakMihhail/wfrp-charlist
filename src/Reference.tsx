@@ -1,4 +1,5 @@
 import { catalogueType, catalogueTypes, fromBook } from './gear'
+import { Qualities, qualityText } from './Qualities'
 import { useState } from 'react'
 import { Library, Search, Plus, ExternalLink } from 'lucide-react'
 import items from './data/4e/items.json'
@@ -46,7 +47,7 @@ const entries: Record4[] = [
   ...skills.map(s => ({ ...s, source:'skill', detail:join(names4[s.stat as Attribute][1],
     s.basic ? 'Базовый' : 'Профессиональный', s.group ? 'Группа навыков' : '') })),
   ...talents.map(t => ({ ...t, source:'talent', kind:'talents' as const, detail:'Максимум — ' + t.max })),
-  ...reference.map(t => ({ ...t, kind: t.source === 'creature-trait' ? 'talents' as const : undefined })),
+  ...reference.map(t => ({ ...t, detail:t.source==='quality'?join(t.detail,qualityText[t.id]):t.detail, kind: t.source === 'creature-trait' ? 'talents' as const : undefined })),
   ...items.map(t => ({ ...t, itemType:catalogueType(t), kind:'items' as const, detail:join(t.group,t.price,t.weight === null ? 'Вес не указан' : 'Вес ' + t.weight,
     t.capacity ? 'Вместимость ' + t.capacity : '', t.rarity, t.ap ? 'КБ ' + t.ap : '',t.zones,t.qualities,t.effect,t.damage && "Урон "+t.damage,t.reach) })),
   ...magic.map(t => ({ ...t, kind:'spells' as const, detail:join(t.group,
@@ -110,7 +111,7 @@ export function Reference({ c, save, kind, close }: Pick<SheetProps,'c'|'save'> 
     {results.slice(0,limit).map(e => <div className="entry" key={e.source + e.id}>
       <div className="description">
         <b>{e.name}</b>
-        {e.source === 'career-table' ? <details><summary>Диапазоны бросков</summary>{e.detail}</details> : e.detail && <span>{e.detail}</span>}
+        {e.source === 'career-table' ? <details><summary>Диапазоны бросков</summary>{e.detail}</details> : e.detail && <span>{e.kind==='items'?<Qualities text={e.detail}/>:e.detail}</span>}
         <small>{e.itemType ?? headings[e.source]} · {e.book}</small>
       </div>
       {(e.kind || ['skill','condition','mutation','diseas','symptom','psychology'].includes(e.source)) &&

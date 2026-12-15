@@ -1,3 +1,4 @@
+import { Qualities } from './Qualities'
 import { useState } from 'react'
 import { Backpack, Shield, Shirt, Swords } from 'lucide-react'
 import { categories, gear, isWorn, weapon, zoneAP, type Item } from './gear'
@@ -25,7 +26,7 @@ function ItemCard({item:t,close}:{item:Item;close:()=>void}){
         {t.zones?.map(z=><div key={z} className="split row">{zones[z]}<b>{zoneAP(t,z)} / {t.ap??0} КБ</b></div>)}</>}
       {weapon(t)&&<>{[['Рука',t.hand],['Навык',t.skill],['Урон',t.damage],['Длина / дальность',t.reach]].map(([k,v])=>
         <div key={k} className="split row">{k}<b>{v||'—'}</b></div>)}</>}
-      {t.features && <><h3>Особенности</h3><p>{t.features}</p></>}
+      {t.features && <><h3>Особенности</h3><p><Qualities text={t.features}/></p></>}
       {t.notes && <><h3>Заметки</h3><p>{t.notes}</p></>}
     </div>
   </Modal>

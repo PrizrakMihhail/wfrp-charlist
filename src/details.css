@@ -1,6 +1,6 @@
 .inventory, .stack { align-items: start }
 .toolbar, .options { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
-.toolbar { justify-content: space-between; margin-block: 10px 24px }
+.toolbar { justify-content: space-between; margin-block: 6px 12px }
 .search { flex: 1; max-width: 430px; position: relative; min-width: 200px }
 .search svg { width: 17px; position: absolute; top: 9px; left: 13px; color: var(--gold) }
 .search input[type="search"] { padding-left: 40px }
@@ -11,13 +11,13 @@
 .skill, .entry { display: flex; align-items: center; gap: 14px; border-top: 1px solid var(--rule) }
 .skill .icon, .entry .icon { margin-right: -6px }
 .skill .quiet { flex-shrink: 0 }
-.description { flex: 1; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; padding-block: 16px; min-width: 0 }
+.description { flex: 1; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; padding-block: 9px; min-width: 0 }
 .description > * { max-width: 100% }
 .description > small, .description > span { color: var(--faint); font-weight: 500; white-space: pre-line }
 article, .row { padding-block: 12px; border-top: 1px solid var(--rule) }
 article p { margin-top: 12px; max-width: 80ch; white-space: pre-line; line-height: 1.7; color: #ccc5bb }
-.panel .hint { margin-bottom: 18px }
-.empty-list { padding: 32px 0; text-align: center }
+.panel .hint { margin-bottom: 10px }
+.empty-list { padding: 14px 0; text-align: center }
 @media(max-width: 915px) {
   .skills { grid-template-columns: 1fr }
   .toolbar { flex-direction: column; align-items: stretch }

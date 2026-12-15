@@ -104,12 +104,19 @@ export function Overview({ c, save, roll, navigate, changeCounter }: SheetProps 
       {trained.length ? <div className="quick-list">{trained.slice(0, 8).map(quickCheck)}</div> :
         <button className="outline" onClick={() => navigate('skills')}><Plus />Добавить навык</button>}
     </Panel>
+    <div className="overview-aside">
     <Panel title="Таланты" icon={Medal} className="summary"
       action={<button className="quiet" onClick={() => navigate('talents')}>Все таланты <ArrowRight /></button>}>
       {c.talents.length ? <ul>{c.talents.slice(0, 6).map((t, i) => <li key={i}>{t.name}</li>)}</ul> :
         <button className="outline" onClick={() => navigate('talents')}><Plus />Добавить талант</button>}
     </Panel>
-    {fourth && <Panel title="Карьера и народ" icon={Flag} className="progression">
+    {fourth && people && <Panel title="Народ" icon={Drama} className="ancestry">
+      <h3>{people.name}</h3>
+      <p>Навыки — {people.skills}.</p>
+      <p>Таланты — {people.talents}.</p>
+    </Panel>}
+    </div>
+    {fourth && <Panel title="Карьера" icon={Flag} className="progression">
       {level && career && <>
         <h3>{career.group} · {career.name} · {level.tier}. {level.name}</h3>
         <p>Сословие — {level.status}. Заработок — {career.income}.</p>
@@ -118,11 +125,10 @@ export function Overview({ c, save, roll, navigate, changeCounter }: SheetProps 
         <p>Таланты — {level.talents}.</p>
         <p>Имущество — {level.equipment || '—'}.</p>
       </>}
-      {people && <article><h3>{people.name}</h3><p>Навыки — {people.skills}.</p><p>Таланты — {people.talents}.</p></article>}
       {fourth.motivation && <p>Мотивация — {fourth.motivation}</p>}
       {fourth.sign && <p>Звёздный знак — {fourth.sign}</p>}
       {fourth.effects && <p>Состояния — {fourth.effects}</p>}
-      {!level && !people && <p>Выберите карьеру и народ в профиле персонажа.</p>}
+      {!level && <p>Выберите карьеру в профиле персонажа.</p>}
     </Panel>}
     {dialog === 'stats' && <Characteristics c={c} save={save} close={close} />}
     {dialog === 'state' && <Resources c={c} save={save} close={close} />}

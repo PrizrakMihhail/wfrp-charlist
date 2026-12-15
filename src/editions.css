@@ -6,8 +6,17 @@
 .edition-picker button[aria-pressed=true] { color: #ffda95; background: #463823; box-shadow: inset 0 0 0 1px #816542 }
 .header-content { gap: clamp(14px,1.8vw,25px) }
 .edition-4 .stat-grid { grid-template-columns: minmax(100px,1.85fr) repeat(10,minmax(0,1fr)) }
-.edition-4 .track { min-height: 51px; gap: 12px }
-.edition-4 .track:has(.bar) { min-height: 64px }
+.edition-4 .track { min-height: 46px; gap: 12px }
+.edition-4 .track:has(.bar) { min-height: 56px }
+@media(min-width:916px) {
+  .edition-4 .dashboard { grid-template-areas:"stats condition" "checks xp" "progression summary"; grid-template-columns:minmax(0,1.8fr) minmax(320px,1fr) }
+  .edition-4 .dashboard .progression { grid-area:progression; align-self:start }
+  .edition-4 .dashboard .xp { align-self:start }
+}
+@media(min-width:721px) and (max-width:915px) {
+  .edition-4 .dashboard {grid-template-areas:"stats stats" "condition xp" "condition summary" "checks checks"}
+  .edition-4 .quick-list {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 .edition-4 .track:last-child { margin-bottom: -8px }
 .edition-4 .stat-labels span, .edition-4 .stat-labels span:last-child { padding-left: 10px }
 .edition-4 .secondary span { font-size: 12px; padding-inline: 3px }
@@ -15,8 +24,17 @@
 .advantage { --accent: #e2bc7d }
 .corruption { --accent: #ac90d0 }
 .progression { grid-column: 1/-1 }
-.progression p { color: #ccc5bb; margin: 8px 0; overflow-wrap: anywhere }
-.progression article { margin-top: 16px; padding-bottom: 0 }
+.overview-aside {display:contents}
+@media(min-width:916px) {
+  .edition-4 .overview-aside {display:flex;flex-direction:column;grid-area:summary;min-width:0;gap:14px}
+  .edition-4 .overview-aside .summary {align-self:stretch}
+}
+@media(max-width:915px) {
+  .ancestry {grid-column:1/-1}
+  .dashboard .progression {grid-row:auto}
+}
+.progression p,.ancestry p { color: #ccc5bb; margin: 8px 0; overflow-wrap: anywhere }
+.progression p:last-child,.ancestry p:last-child {margin-bottom:0}
 .fields.ten { grid-template-columns: repeat(5,minmax(0,1fr)); margin-bottom: 16px }
 .from-book { margin: 0 0 16px }
 .career-roll { display: grid; align-content: center; justify-items: start; color: var(--faint); font-size: 13px }
@@ -27,6 +45,9 @@
 .codex .icon { display: inline-flex; align-items: center; justify-content: center }
 .codex a:hover { color: var(--gold) }
 .codex .entry { gap: 8px }
+.codex .search { max-width:none }
+.codex .description { line-height:1.4; overflow-wrap:anywhere }
+.codex .toolbar { margin-bottom:6px }
 .codex .hint { margin-bottom: 14px }
 @media(max-width: 1040px) {
   .header-content .separator { display: none }
@@ -75,7 +96,7 @@
   .edition-4 .tabs button { font-size: 8.5px }
 }
 
-.development { display:grid; grid-template-columns: minmax(0,1.05fr) minmax(0,1fr); gap:20px; align-items:start }
+.development { display:grid; grid-template-columns: minmax(0,1.05fr) minmax(0,1fr); gap:14px; align-items:start }
 .development .stack { min-width:0 }
 .development .stack:only-child { grid-column:1/-1 }
 .training .options { flex-wrap:wrap; margin-block:14px; gap:5px }

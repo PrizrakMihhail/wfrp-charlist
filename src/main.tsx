@@ -9,3 +9,5 @@ import './styles.css'
 import './editions.css'
 
 createRoot(document.getElementById('root')!).render(<App />)
+
+import './player.css'

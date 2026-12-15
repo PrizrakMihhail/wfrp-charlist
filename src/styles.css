@@ -82,7 +82,7 @@ header { background: #131315; border-bottom: 1px solid #5b4b33; position: relati
   background: linear-gradient(90deg, #111112b0, #11111296 36%, transparent 72%),
     linear-gradient(0deg, #101012df, #10101230 44%, #10101212), url('/city.png') center 36% / cover;
 }
-.hero-content { min-height: 225px; gap: 32px; padding: 30px 0 }
+.hero-content { min-height: 180px; gap: 26px; padding: 18px 0 }
 .portrait {
   position: relative; flex-shrink: 0; width: 158px; border-radius: 50%; padding: 5px; border: 1px solid #d5b271;
   background: #131210; box-shadow: 0 0 0 4px #181613b8, 0 0 0 5px #9f81467d, 0 5px 28px #000b; margin-left: 6px;
@@ -120,13 +120,13 @@ header { background: #131315; border-bottom: 1px solid #5b4b33; position: relati
 nav { background: #18181a; border-top: 1px solid #6c5735; border-bottom: 1px solid var(--edge); position: sticky; top: 0; z-index: 2 }
 .tabs { gap: clamp(28px, 3.2vw, 60px); overflow: auto; scrollbar-width: none }
 .tabs::-webkit-scrollbar { display: none }
-.tabs button { height: 60px; flex-shrink: 0; padding: 0 8px; color: #c3beb4; gap: 10px; position: relative; font-size: 15px }
+.tabs button { height: 54px; flex-shrink: 0; padding: 0 8px; color: #c3beb4; gap: 10px; position: relative; font-size: 15px }
 .tabs button[aria-current] { color: #ebc786 }
 .tabs button svg { width: 19px; height: 19px }
 .tabs button[aria-current]::before { content: ''; position: absolute; inset: auto 0 0; height: 2px; background: #dcba7b; box-shadow: 0 -3px 13px #dcb67148 }
 .tabs button[aria-current]::after { content: ''; position: absolute; bottom: -3px; width: 9px; height: 9px; background: #dfb571; transform: rotate(45deg) }
-.content { padding: 26px 0 68px }
-.dashboard, .inventory, .stack { display: grid; gap: 20px }
+.content { padding: 18px 0 48px }
+.dashboard, .inventory, .stack { display: grid; gap: 14px }
 .dashboard, .inventory {
   grid-template-columns: minmax(0, 1.86fr) minmax(340px, 1fr);
 }
@@ -141,8 +141,8 @@ nav { background: #18181a; border-top: 1px solid #6c5735; border-bottom: 1px sol
   background: linear-gradient(110deg, #24232260, transparent 60%), var(--surface);
   box-shadow: inset 0 1px 0 #ffffff04, 0 4px 12px #0002;
 }
-.panel { padding: 21px 24px 24px; min-width: 0 }
-.panel-title { gap: 12px; margin-bottom: 20px; min-height: 32px }
+.panel { padding: 16px 18px; min-width: 0 }
+.panel-title { gap: 10px; margin-bottom: 12px; min-height: 32px }
 .panel-title > svg { color: var(--gold) }
 .panel-title h2 { flex: 0 1 auto }
 .panel-title .icon { margin-right: -6px }
@@ -151,7 +151,7 @@ nav { background: #18181a; border-top: 1px solid #6c5735; border-bottom: 1px sol
 .stats, .condition { display: flex; flex-direction: column }
 .stat-grid { display: grid; grid-template-columns: minmax(96px, 1.65fr) repeat(8, minmax(0, 1fr)); border: 1px solid #484137; border-radius: 6px; overflow: hidden; flex: 1 }
 .stat-labels, .stat {
-  display: grid; grid-template-rows: minmax(65px, 1.45fr) repeat(2, minmax(40px, 1fr)) minmax(57px, 1.25fr);
+  display: grid; grid-template-rows: minmax(54px, 1.45fr) repeat(2, minmax(34px, 1fr)) minmax(46px, 1.25fr);
   background: #15151778; font-size: 16px; font-weight: 550; gap: 0; grid-template-columns: 100%;
 }
 .stat { border-left: 1px solid var(--rule) }
@@ -163,7 +163,7 @@ nav { background: #18181a; border-top: 1px solid #6c5735; border-bottom: 1px sol
 .stat-labels span, .stat-labels span:last-child { padding-left: 15px; font-size: 14px; justify-content: flex-start; color: #bdb8ae }
 .stat-labels span:last-child { font-weight: 750; color: #e1c287 }
 .increase { color: #d8b577 }
-.secondary { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 24px -8px 0 }
+.secondary { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 14px -6px 0 }
 .secondary > div, .xp-values > div { text-align: center; flex: 1; min-width: 0 }
 .secondary > div + div, .xp-values > div + div { border-left: 1px solid var(--edge) }
 .secondary div div { display: flex; align-items: center; justify-content: center; gap: 9px }
@@ -195,7 +195,7 @@ nav { background: #18181a; border-top: 1px solid #6c5735; border-bottom: 1px sol
 .xp-values strong { font-size: 28px }
 .xp-values span { margin-top: 2px }
 .quick-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px }
-.quick, .summary li { font-size: 14px; font-weight: 550; border-top: 1px solid var(--rule); padding: 13px 0 }
+.quick, .summary li { font-size: 14px; font-weight: 550; border-top: 1px solid var(--rule); padding: 9px 0 }
 .quick span { margin-right: auto; text-align: left; overflow-wrap: anywhere }
 .quick small { color: var(--faint); font-size: 12px }
 .quick b { color: var(--gold); min-width: 46px; text-align: right }
@@ -213,12 +213,13 @@ nav { background: #18181a; border-top: 1px solid #6c5735; border-bottom: 1px sol
 @media (max-width: 1100px) {
   .container { width: 94% }
   .header-content { gap: 18px }
-  .panel { padding: 18px }
+  .panel { padding: 14px }
   .dashboard, .inventory { grid-template-columns: minmax(0, 1.7fr) minmax(310px, 1fr); gap: 15px }
   .stat-labels span, .stat-labels span:last-child { font-size: 13px; padding-left: 10px }
   .track { gap: 10px }
   .secondary span { font-size: 12px }
-  .hero-content { gap: 26px }
+  .hero-content { gap: 18px }
+  .subtitle {font-size:20px;gap:10px}
   .tabs { gap: 25px }
 }
 @media (max-width: 915px) {
@@ -239,6 +240,11 @@ nav { background: #18181a; border-top: 1px solid #6c5735; border-bottom: 1px sol
   .xp-values > div { display: flex; justify-content: space-between; flex-direction: row-reverse; align-items: center; min-height: 60px }
   .xp-values > div + div { border: 0; border-top: 1px solid var(--rule) }
   .xp-values span { font-size: 15px }
+}
+@media (min-width:721px) and (max-width:915px) {
+  .hero-content {display:grid;grid-template-columns:124px minmax(0,1fr);gap:10px 24px}
+  .hero-content .portrait {grid-row:1/3;width:124px}
+  .hero-actions {margin-left:0}
 }
 @media (max-width: 720px) {
   .header-content { height: 61px; gap: 12px }

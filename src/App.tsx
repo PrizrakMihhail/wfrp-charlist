@@ -1,3 +1,4 @@
+import { PlayerSheet, Personal } from './Player'
 import { Development } from './Development'
 import { TrendingUp } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -16,7 +17,7 @@ import { Handbook } from './Reference'
 import { Overview } from './Overview'
 
 const tabs = [
-  ['overview', 'Обзор', BookOpen], ['skills', 'Навыки', ScrollText],
+  ['overview', 'Обзор', BookOpen], ['personal','Профиль',UserRound], ['skills', 'Навыки', ScrollText],
   ['talents', 'Таланты', Medal], ['items', 'Инвентарь', Backpack],
   ['spells', 'Магия', Sparkles], ['development', 'Прокачка', TrendingUp], ['notes', 'Заметки', NotebookPen], ['reference', 'Справочник', Library],
 ] as const
@@ -45,6 +46,22 @@ export function App() {
   const lib = useLibrary()
   const { current: c, owner, account, pending, busy, edition } = lib
   useEffect(() => { document.title = 'WFRP ' + edition + 'e · Лист персонажа' }, [edition])
+  const [sheetPage,setSheetPage] = useState(location.hash==='#sheet')
+  useEffect(()=>{
+    function route(){
+      setSheetPage(location.hash==='#sheet')
+      show(undefined)
+      window.scrollTo(0,0)
+    }
+    window.addEventListener('hashchange',route)
+    return ()=>window.removeEventListener('hashchange',route)
+  },[])
+  function leaveSheet(){
+    if(location.hash!=='#sheet') return
+    history.replaceState(history.state,'',location.pathname+location.search)
+    setSheetPage(false)
+    window.scrollTo(0,0)
+  }
   const [dialog, show] = useState<Dialog>()
   const [check, setCheck] = useState<CheckRoll>()
   const [tab, setTab] = useState<Tab>('overview')
@@ -56,6 +73,7 @@ export function App() {
   const file = useRef<HTMLInputElement>(null)
   const close = () => show(undefined)
   function navigate(id: Tab) {
+    leaveSheet()
     const bottom = hero.current?.getBoundingClientRect().bottom
     if (bottom && bottom < 0) window.scrollBy(0, bottom)
     setTab(id)
@@ -163,6 +181,12 @@ export function App() {
           <img src="./crest.svg" width="100" alt="" />
           <h1>Мои персонажи · {edition}e</h1>
           <div className="button-row">{create}{upload}</div>{copyLocal}
+        </div> : sheetPage && c.fourth ? <div className="container sheet-page">
+          <div className="sheet-tools">
+            <button className="outline" onClick={leaveSheet}>← К персонажу</button>
+            <button className="primary" onClick={()=>roll()}><Dices/>Бросить кости</button>
+          </div>
+          <PlayerSheet key={c.id} {...props}/>
         </div> : <>
           <div className="hero" ref={hero}>
             <div className="container hero-content">
@@ -178,6 +202,7 @@ export function App() {
                 </div>
               </div>
               <div className="hero-actions" ref={actions}>
+                {c.fourth && <button className="outline open-sheet" onClick={()=>{location.hash='sheet'}}><BookOpen/>Лист</button>}
                 <button className="primary" onClick={() => roll()}><Dices size={21} />Бросить кости</button>
                 <button className="outline more" aria-label="Действия с персонажем" aria-expanded={menu} onClick={() => setMenu(!menu)}><Ellipsis /></button>
                 {menu && <div className="popup" onClick={() => setMenu(false)}>
@@ -197,7 +222,7 @@ export function App() {
           </div></nav>
           <div className="container content" key={c.id + tab}>
             {tab === 'overview' ? <Overview {...props} navigate={navigate} changeCounter={sheet => { void attempt(() => lib.save(sheet)) }} /> :
-              tab === 'development' ? <Development {...props}/> : tab === 'reference' ? <Handbook {...props} /> : tab === 'skills' ? <Skills {...props} /> : tab === 'notes' ? <Notes {...props} /> : <Entries {...props} list={tab} />}
+              tab === 'personal' ? <Personal {...props}/> : tab === 'development' ? <Development {...props}/> : tab === 'reference' ? <Handbook {...props} /> : tab === 'skills' ? <Skills {...props} /> : tab === 'notes' ? <Notes {...props} /> : <Entries {...props} list={tab} />}
           </div>
         </>}
       </main>}

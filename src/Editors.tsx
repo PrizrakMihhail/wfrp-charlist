@@ -25,7 +25,7 @@ export function Identity({ c, save, close, edition = 2 }: Omit<EditorProps, 'c'>
     const name = field(form, 'name')
     if (!name) throw new Error('Укажите имя персонажа.')
     const updated = { ...profile, stats: { ...profile.stats }, name, portrait, race: field(form, 'race'), career: field(form, 'career'),
-      age: field(form, 'age'), origin: field(form, 'origin') }
+      age: field(form, 'age'), gender: field(form, 'gender'), origin: field(form, 'origin') }
     if (four) Object.assign(updated, careerValues(form, profile))
     if (!c) {
       for (const key of keys) updated.stats[key] = { base: num(form, key), advances: 0 }
@@ -63,6 +63,8 @@ export function Identity({ c, save, close, edition = 2 }: Omit<EditorProps, 'c'>
         {four ? <CareerFields c={profile} creating={!c} /> : <label>Карьера<input name="career" maxLength={120} list="careers" defaultValue={c?.career} placeholder="Из списка или своя" /></label>}
         <datalist id="careers">{careers.map(name => <option key={name}>{name}</option>)}</datalist>
         <label>Возраст<input name="age" maxLength={120} defaultValue={c?.age} placeholder="В годах" /></label>
+        <label>Пол<input name="gender" maxLength={120} defaultValue={c?.gender} list="gender-options" placeholder="Не указан" />
+          <datalist id="gender-options"><option>Мужской</option><option>Женский</option></datalist></label>
         <label>Родина<input name="origin" maxLength={120} defaultValue={c?.origin} placeholder="Город, провинция" /></label>
       </div>
       {c ? <p className="hint">Изменения профиля сохранят текущие характеристики и навыки.</p> : <>

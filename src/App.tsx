@@ -305,7 +305,7 @@ export function App() {
     </Modal>}
     {dialog === 'new' && <Identity edition={edition} save={add} close={close} />}
     {dialog === 'edit' && c && <Identity edition={edition} {...props} close={close} />}
-    {dialog === 'roll' && <Roller fourth={edition === 4} check={check} close={close} />}
+    {dialog === 'roll' && <Roller c={c} fourth={edition === 4} check={check} close={close} />}
     {dialog === 'delete' && c && <Modal title="Удалить персонажа?" close={close}>
       <Form danger label="Удалить" close={close} submit={() => lib.remove(c)}>
         <p>Лист «{c.name}» будет удалён из {owner ? 'кабинета' : 'этого браузера'}. Это действие нельзя отменить.</p>

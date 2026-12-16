@@ -1,3 +1,4 @@
+import {AmmoSelect} from './Ammo'
 import {allowed,useContent} from './content'
 import { useState } from 'react'
 import { categories, groupSkill, parts, type Item, type Zone } from './gear'
@@ -13,6 +14,7 @@ export function gearFields(data:FormData):Partial<Item>{
   const ap=num(data,'ap')
   const wear=Object.fromEntries(covered.map(z=>[z,Math.min(ap,num(data,'wear-'+z))]))
   return { category, equipped:num(data,'quantity')>0 && data.has('equipped'),broken:field(data,'condition')==='broken',type:field(data,'type'), price:field(data,'price'), features:field(data,'features'),
+    ...(category==='ammo'?{damage:field(data,'damage'),reach:field(data,'reach')} : {}),
     ...(category==='armour'?{ap,zones:covered,wear}:{}),
     ...(category==='melee'||category==='ranged'?{hand:field(data,'hand'),skill:field(data,'skill'),damage:field(data,'damage'),reach:field(data,'reach')}:{}),
   }
@@ -52,7 +54,7 @@ export function GearFields({item,c,index}:{item?:Item;c:Character;index?:number}
     </div>
     <div className="fields">
       <label>Категория<select name="category" value={category} onChange={e=>{setCategory(e.target.value as typeof category);setSkill(undefined)}}>
-        {Object.entries(categories).map(([v,n])=><option key={v} value={v}>{n}</option>)}
+        {Object.entries(categories).filter(([v])=>c.fourth||v!=='ammo').map(([v,n])=><option key={v} value={v}>{n}</option>)}
       </select></label>
       <label>Тип<input name="type" maxLength={120} list="gear-types" value={type} onChange={e=>setType(e.target.value)}/></label>
       <datalist id="gear-types">{[...new Set(items.filter(t=>allowed(t,content)).map(t=>t.group))].sort().map(t=><option key={t}>{t}</option>)}</datalist>
@@ -84,6 +86,11 @@ export function GearFields({item,c,index}:{item?:Item;c:Character;index?:number}
       <datalist id="roll-skills">{c.skills.map((s,i)=><option key={i}>{s.name}</option>)}</datalist>
       <label>Урон<input name="damage" maxLength={120} defaultValue={item?.damage}/></label>
       <label>Длина / дальность<input name="reach" maxLength={120} defaultValue={item?.reach}/></label>
+    </div>}
+    {c.fourth&&category==='ranged'&&<AmmoSelect c={c} index={index??c.items.length}/>}
+    {c.fourth&&category==='ammo'&&<div className="fields">
+      <label>Поправка к урону<input name="damage" maxLength={120} placeholder="+1 или −2" defaultValue={item?.category==='ammo'?item.damage:''}/></label>
+      <label>Поправка к дальности<input name="reach" maxLength={120} placeholder="+10 или ×0,5" defaultValue={item?.category==='ammo'?item.reach:''}/></label>
     </div>}
     {c.fourth&&<>
       <div className="fields">

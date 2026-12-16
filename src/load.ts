@@ -1,3 +1,4 @@
+import {initialValue,ranks} from './talentEffects'
 import type { Character } from './model'
 type Item=Character['items'][number]
 export const defaultCoinRate=200
@@ -45,13 +46,15 @@ export function calculateLoad(c:Character,limit:number){
   const money=pack(c.coinBag,coins)
   const total=round(rows.reduce((sum,row)=>sum+row.net,money.net))
   const tier=!c.fourth||total<=limit?0:total<=2*limit?1:total<=3*limit?2:3
-  const speed=tier===3?0:Math.min(c.movement,Math.max(4-tier,c.movement-tier))
-  const ag=c.stats.ag.base+c.stats.ag.advances
+  const movement=c.movement+Number(ranks(c,26)>0)
+  const speed=tier===3?0:Math.min(movement,Math.max(4-tier,movement-tier))
+  const run=speed?(speed+Number(ranks(c,9)>0))*4:0
+  const ag=initialValue(c,'ag')+c.stats.ag.advances
   const agility=tier===0?ag:tier===1?Math.max(0,ag-10):Math.min(ag,Math.max(10,ag-20))
   const fatigue=Math.min(2,tier)
   const warning=tier?'Перегрузка · '+(tier===3?'движение невозможно':'скорость '+speed)+' · проворство '+agility+
     ' · походная усталость +'+fatigue+' в конце дня. При усталости по другим причинам добавьте ещё 1.':''
-  return {rows,rate,coins,money,total,limit,tier,speed,agility,fatigue,warning}
+  return {rows,rate,coins,money,total,limit,tier,speed,run,agility,fatigue,warning}
 }
 
 // IDs stay with the container even when inventory order changes.

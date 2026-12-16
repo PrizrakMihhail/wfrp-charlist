@@ -1,3 +1,14 @@
+.talent-row {container-type:inline-size}
+.talent-row b small {display:block;font-weight:500;line-height:1.35;margin-top:3px}
+.talent-action {display:flex;align-items:center;gap:12px;margin:12px 0;font-size:14px}
+.talent-switch {min-height:40px;min-width:40px;padding:6px 9px;border-radius:6px;border:1px solid var(--edge);font-size:13px;gap:6px}
+.talent-switch[aria-pressed=true] {border-color:var(--gold);color:var(--gold)}
+@container (max-width:420px) {
+  .talent-switch span {display:none}
+  .talent-row .talent-summary {gap:4px;padding-inline:5px}
+}
+.talent-bonuses {display:grid;gap:6px;margin-block:12px}
+.talent-bonuses small {display:block;color:var(--faint)}
 .talent-summary {display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left;padding:9px 8px;min-height:42px}
 .talent-summary b {margin-right:auto;overflow-wrap:anywhere;font-size:14px}
 .talent-summary small {color:var(--faint)}

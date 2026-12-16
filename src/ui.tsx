@@ -1,8 +1,9 @@
+import {checkBonuses,flipSource} from './talentEffects'
 import { useEffect, useRef, useState, type ReactNode, type FormEvent } from 'react'
 import { Pencil, X, Dices, type LucideIcon } from 'lucide-react'
-import { testResult4, type Character } from './model'
+import { flippedSuccess,testResult4, type Character } from './model'
 
-export type Check = { name: string; target: number }
+export type Check = { name: string; skill?:string; target: number }
 export type SheetProps = {
   c: Character
   save: (c: Character) => void
@@ -88,17 +89,22 @@ export function NumberField({ name, label, value, max = 999, decimal }: {
     min="0" max={max} required inputMode={decimal ? 'decimal' : 'numeric'} onFocus={e => e.currentTarget.select()} /></label>
 }
 
-export function Roller({ check, close, fourth }: { fourth: boolean; check?: Check; close: () => void }) {
+export function Roller({ c, check, close, fourth }: { c?:Character; fourth: boolean; check?: Check; close: () => void }) {
   const [die, setDie] = useState(100)
   const [modifier, setModifier] = useState(0)
-  const [rolls, setRolls] = useState<{ value: number; die: number; target?: number }[]>([])
+  const bonuses=fourth&&check&&c?checkBonuses(c,check.skill||check.name):[]
+  const [enabled,toggle]=useState<Record<number,boolean>>({})
+  const bonus=bonuses.reduce((sum,b)=>sum+((enabled[b.index]??b.automatic)?b.rank:0),0)
+  const [rolls, setRolls] = useState<{ value: number; die: number; target?: number;bonus:number }[]>([])
   const last = rolls[0]
-  const outcome = last?.target === undefined ? undefined : fourth ? testResult4(last.target, last.value)
+  const outcome = last?.target === undefined ? undefined : fourth ? testResult4(last.target, last.value,last.bonus)
     : { pass: last.value <= last.target, levels: 0 }
+  const source=fourth&&check&&c?flipSource(c,check.skill||check.name):undefined
+  const flipped=source&&last?.target!==undefined?flippedSuccess(last.target,last.value):undefined
   function roll() {
     const value = Math.floor(Math.random() * die) + 1
     const target = check && check.target + modifier
-    setRolls([{ value, die, target }, ...rolls.slice(0, 9)])
+    setRolls([{ value, die, target, bonus }, ...rolls.slice(0, 9)])
   }
   return <Modal title={check?.name ?? 'Бросок костей'} close={close}>
     {check ? <>
@@ -109,6 +115,14 @@ export function Roller({ check, close, fourth }: { fourth: boolean; check?: Chec
           {(fourth ? [-30,-20,-10,0,10,20,30,40,50,60] : [-30,-20,-10,0,10,20,30]).map(m => <option key={m} value={m}>{m > 0 ? '+' : ''}{m || 'Без модификатора'}</option>)}
         </select>
       </label>
+      {!!bonuses.length&&<div className="talent-bonuses">
+        <b>Таланты · +{bonus} УУ при успехе</b>
+        {bonuses.map(b=><label key={b.index}>
+          <input type="checkbox" checked={enabled[b.index]??b.automatic}
+            onChange={e=>toggle({...enabled,[b.index]:e.target.checked})}/>
+          <span>{b.name} · +{b.rank} УУ<small>{b.condition}</small></span>
+        </label>)}
+      </div>}
     </> : <div className="options">
       {[100, 10, 6].map(d => <button key={d} aria-pressed={die === d} onClick={() => setDie(d)}>к{d}</button>)}
     </div>}
@@ -118,9 +132,13 @@ export function Roller({ check, close, fourth }: { fourth: boolean; check?: Chec
         {outcome ? <b className={outcome.pass ? 'success' : 'error'}>
           {outcome.pass ? 'Успех' : 'Провал'} · цель {last.target}
           {fourth && ' · УУ ' + (outcome.pass ? '+' : '−') + Math.abs(outcome.levels)}
+          {outcome.pass&&last.bonus>0&&<small> (из них +{last.bonus} за таланты)</small>}
         </b> : 'к' + last.die}
       </> : <Dices size={70} strokeWidth={1} />}
     </div>
+    {flipped&&<button className="outline full" onClick={()=>setRolls([{...last,value:flipped},...rolls.slice(0,9)])}>
+      {source} · Перевернуть {last.value} → {flipped}
+    </button>}
     <button className="primary full" onClick={roll}><Dices />Бросить к{die}</button>
     {rolls.length > 1 && <p className="history">Прошлые броски · {rolls.slice(1).map(r => r.value + ' (к' + r.die + ')').join(', ')}</p>}
   </Modal>

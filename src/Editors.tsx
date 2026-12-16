@@ -124,6 +124,7 @@ export function Characteristics({ c, save, close }: EditorProps) {
             aria-label={statNames[key][1] + (prop === 'base' ? ', начало' : ', прирост')} onFocus={e => e.currentTarget.select()} />)}
         </div>)}
       </div>
+      {c.fourth?.autoTalents&&<p className="hint">Начальные значения и движение указывайте без бонусов активных талантов. Лист прибавляет их автоматически.</p>}
       <p className="hint">Введите суммарный прирост в пунктах. Опыт учитывается отдельно.</p>
       <div className="fields three">
         {!c.fourth && <NumberField name="attacks" label="Атаки" value={c.attacks} />}

@@ -129,7 +129,7 @@ export function advance(c:Character, kind:Kind, choice:Choice, steps:number, mod
   } else if (kind==='talent') {
     const index = c.talents.findIndex(t=>!t.trait && norm(t.name)===norm(name))
     updated.talents = [...c.talents]
-    updated.talents[index<0 ? c.talents.length : index] = { ...c.talents[index], notes:c.talents[index]?.notes ?? '', name, rank:next }
+    updated.talents[index<0 ? c.talents.length : index] = { ...c.talents[index], active:index<0&&c.fourth.autoTalents?false:c.talents[index]?.active, notes:c.talents[index]?.notes ?? '', name, rank:next }
   } else throw new Error('Выберите повышение.')
   return recalc(updated)
 }

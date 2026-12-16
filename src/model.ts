@@ -1,3 +1,4 @@
+import {active,initialValue,ranks} from './talentEffects'
 import { calculateLoad } from './load'
 import { z } from 'zod'
 import races from './data/races.json'
@@ -24,6 +25,7 @@ const notes = text.max(20000)
 
 const attribute = z.strictObject({ base: count, advances: count })
 const fourthSchema = z.strictObject({
+  autoTalents: z.boolean().optional(),
   resilience: count, resolve: count, advantage: count, corruption: count,
   levelId: count, motivation: label, sign: label,
   shortGoal: notes, longGoal: notes, party: notes, effects: notes,
@@ -81,14 +83,15 @@ const characterFields = z.strictObject({
     transition: z.strictObject({from:count,to:count}).optional(),
   })).optional(),
   skills: z.array(skillSchema).max(500),
-  talents: z.array(z.strictObject({ name: label, notes, rank: count.optional(), trait: z.boolean().optional() })).max(500),
+  talents: z.array(z.strictObject({ name: label, notes, rank: count.optional(), active: z.boolean().optional(), trait: z.boolean().optional() })).max(500),
   items: z.array(z.strictObject({
     name: label, quantity: amount, weight: z.number().min(0).max(999999), notes,
     type: label.optional(), price: label.optional(), features: notes.optional(),
-    category: z.enum(['other','armour','melee','ranged']).optional(),
+    category: z.enum(['other','armour','melee','ranged','ammo']).optional(),
     zones: z.array(location).optional(), ap: count.optional(), equipped: z.boolean().optional(),
     capacity: amount.optional(), bagId: label.optional(), packedIn: label.optional(), fixedWeight:z.boolean().optional(),
     broken: z.boolean().optional(), wear: z.partialRecord(location, count).optional(),
+    ammoId: label.optional(), ammoRef: label.optional(),
     hand: label.optional(), skill: label.optional(), damage: label.optional(), reach: label.optional(),
   })).max(500),
   spells: z.array(z.strictObject({ name: label, casting: count, notes, magicKey: label.optional() })).max(500),
@@ -106,7 +109,7 @@ export type Character = z.infer<typeof characterFields>
 export const charSchema = characterFields.refine(c => c.fourth
   ? !!c.stats.i && !!c.stats.dex
   : !c.stats.i && !c.stats.dex && c.skills.every(s => s.stat !== 'i' && s.stat !== 'dex' && s.level <= 3)
-    && c.talents.every(t => t.rank === undefined && t.trait === undefined),
+    && c.talents.every(t => t.rank === undefined && t.trait === undefined && t.active === undefined),
   { message: 'Характеристики или навыки не соответствуют редакции.' })
   .refine(c => !c.fourth || c.fourth.resolve <= resourceLimits(c).resolve, { message: 'Решимость превышает максимум.' })
   .refine(c => c.wounds <= c.maxWounds, { path: ['wounds'], message: 'Здоровье выше максимума.' })
@@ -160,8 +163,7 @@ export function loadStatus(c:Character){ return calculateLoad(c,carryingCapacity
 
 export function current(c: Character, key: Attribute): number {
   if(c.fourth && key==='ag') return loadStatus(c).agility
-  const { base, advances } = c.stats[key]!
-  return base + advances
+  return initialValue(c,key) + c.stats[key]!.advances
 }
 
 export function statsOf(c: Character) {
@@ -213,26 +215,20 @@ export function profileOf(race: string) {
   return profiles.find(p => p.name === group)
 }
 
-function rankOf(c: Character, name: string) {
-  if (!c.fourth) return 0
-  return c.talents.filter(t => !t.trait && t.name.trim().toLowerCase() === name)
-    .reduce((n, t) => n + (t.rank ?? 1), 0)
-}
-
 export function resourceLimits(c: Character) {
   return {
-    fortune: c.fate + rankOf(c, 'фортуна'),
-    resolve: (c.fourth?.resilience ?? 0) + rankOf(c, 'твёрдость духа'),
+    fortune: c.fate + ranks(c,153),
+    resolve: (c.fourth?.resilience ?? 0) + ranks(c,135),
   }
 }
 
 export function carryingCapacity(c: Character) {
   return Math.floor(current(c, 's') / 10) + Math.floor(current(c, 't') / 10)
-    + 2 * rankOf(c, 'бугай') + rankOf(c, 'сильная спина')
+    + 2 * ranks(c,21) + ranks(c,119)
 }
 
 export function corruptionLimit(c: Character) {
-  return Math.floor(current(c, 't') / 10) + Math.floor(current(c, 'wp') / 10) + rankOf(c, 'духовная чистота')
+  return Math.floor(current(c, 't') / 10) + Math.floor(current(c, 'wp') / 10) + ranks(c,44)
 }
 
 export function health(c: Character) {
@@ -240,7 +236,14 @@ export function health(c: Character) {
   const size = profileOf(c.race)?.size
   const strength = size === 'small' ? 0 : Math.floor(s / 10)
   return (strength + 2 * Math.floor(t / 10) + Math.floor(wp / 10)) * (size === 'large' ? 2 : 1)
-    + rankOf(c, 'здоровяк') * Math.floor(t / 10)
+    + ranks(c,51) * Math.floor(t / 10)
+}
+
+export function toggleTalent(c:Character,index:number):Character {
+  const entry=c.talents[index]
+  if(!c.fourth?.autoTalents||!entry||entry.trait||entry.rank===0) return c
+  const talents=c.talents.map((t,i)=>i===index?{...t,active:!active(c,t)}:t)
+  return recalc({...c,talents})
 }
 
 export function recalc(c: Character, fresh = false): Character {
@@ -271,8 +274,13 @@ export function createFourth(name: string, race: string, career = ''): Character
   }, true))
 }
 
-export function testResult4(target: number, roll: number) {
+export function flippedSuccess(target:number,value:number){
+  const flipped=(value%10)*10+Math.floor(value%100/10)||100
+  return !testResult4(target,value).pass&&testResult4(target,flipped).pass?flipped:undefined
+}
+
+export function testResult4(target: number, roll: number, talentBonus=0) {
   const pass = roll <= 5 || (roll <= 95 && roll <= target)
   const levels = Math.trunc(target / 10) - Math.floor(roll / 10)
-  return { pass, levels: pass && roll > target ? 1 : !pass && roll <= target ? -1 : levels }
+  return { pass, levels: pass ? (roll > target ? 1 : levels)+talentBonus : roll <= target ? -1 : levels }
 }

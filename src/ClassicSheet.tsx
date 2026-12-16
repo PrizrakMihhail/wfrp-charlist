@@ -1,3 +1,6 @@
+import {AmmoButton} from './Ammo'
+import {combinedFeatures,selectedAmmo,reachText} from './gear'
+import {active,initialValue} from './talentEffects'
 import { useState, type ReactNode } from 'react'
 import { sheetSkills } from './Player'
 import { current, skillTarget, fourthKeys, loadStatus, corruptionLimit, type Character, type Skill } from './model'
@@ -44,10 +47,11 @@ export function ClassicSheet({c,roll,save}:SheetProps){
   const f=c.fourth!,p=c.personal
   const {career,level}=careerInfo(f.levelId)
   const [common,special]=sheetSkills(c)
+  const [talent,setTalent]=useState<number>()
   const [modal,open]=useState<ReactNode>()
   const close=()=>open(undefined)
-  function check(name:string,value:number|null){
-    return value===null?'—':<button className="test-value" aria-label={'Проверка · '+name+' · '+value} onClick={()=>roll({name,target:value})}>{value}</button>
+  function check(name:string,value:number|null,skill?:string){
+    return value===null?'—':<button className="test-value" aria-label={'Проверка · '+name+' · '+value} onClick={()=>roll({name,skill,target:value})}>{value}</button>
   }
   function skills(title:string,list:Skill[]){
     return <Block title={title}><Grid heads={['Навык','Хар.','Шаги','Итог']} rows={list.map(s=>[
@@ -58,18 +62,20 @@ export function ClassicSheet({c,roll,save}:SheetProps){
     return <button aria-haspopup="dialog" className="test-value" onClick={()=>open(<Resources c={c} save={save} close={close}/>)}>{value}</button>
   }
   const load=loadStatus(c)
-  const all=c.items.map((t,i)=>({...gear(t),net:load.rows[i].net}))
+  const all=c.items.map((t,i)=>({...gear(t),index:i,net:load.rows[i].net}))
   const arms=all.filter(t=>weapon(t)&&isWorn(t))
   const armour=all.filter(t=>t.category==='armour'&&isWorn(t))
   const belongings=all.filter(t=>!isWorn(t)||(!weapon(t)&&t.category!=='armour'))
   const weight=(items:typeof all)=>Number(items.reduce((n,t)=>n+t.net,0).toFixed(6))
   function itemName(t:Item){
-    return <button aria-haspopup="dialog" onClick={()=>open(<ItemCard item={t} close={close}/>)}>{t.name}{t.broken?' · Сломано':''}</button>
+    return <button aria-haspopup="dialog" onClick={()=>open(<ItemCard c={c} item={t} close={close}/>)}>{t.name}{t.broken?' · Сломано':''}</button>
   }
   function heading(no:string,title:string){
     return <div className="classic-head"><span>WFRP · IV</span><h2>{c.name}</h2><span>{no} · {title}</span></div>
   }
-  return <>{modal}<div className="classic" lang="ru">
+  return <>{modal}
+    {talent!==undefined&&c.talents[talent]&&<TalentCard entry={c.talents[talent]} fourth controls={{c,save,index:talent}} close={()=>setTalent(undefined)}/>}
+    <div className="classic" lang="ru">
     <div className="classic-page">
       {heading('I','Персонаж')}
       <div className="classic-columns primary-data">
@@ -81,14 +87,14 @@ export function ClassicSheet({c,roll,save}:SheetProps){
           <div className="classic-columns stats-block">
             <Block title="Характеристики">
               <Grid heads={['',...fourthKeys.map(k=>names4[k][0])]} rows={[
-                ['Начало',...fourthKeys.map(k=>c.stats[k]!.base)],
+                ['Начало',...fourthKeys.map(k=>initialValue(c,k))],
                 ['Шаги',...fourthKeys.map(k=>c.stats[k]!.advances)],
                 ['Итог',...fourthKeys.map(k=>check(names4[k][1],current(c,k)))],
               ]}/>
             </Block>
             <Block title="Ресурсы">
               <Fields values={{Судьба:c.fate,Удача:resource(c.fortune),Упорство:f.resilience,Решимость:resource(f.resolve)}}/>
-              <Fields values={{Скорость:load.speed,Шаг:load.speed*2,Бег:load.speed*4}}/>
+              <Fields values={{Скорость:load.speed,Шаг:load.speed*2,Бег:load.run}}/>
             </Block>
           </div>
           {load.warning&&<p>{load.warning}</p>}
@@ -100,8 +106,8 @@ export function ClassicSheet({c,roll,save}:SheetProps){
         </div>
         <div>
           <Block title="Опыт"><Fields values={{Свободно:c.xp-c.spentXP,Потрачено:c.spentXP,Всего:c.xp}}/></Block>
-          <Block title="Таланты и черты"><Grid heads={['Название','Ур.','Проверки / заметки']} rows={c.talents.map(t=>[
-            <button aria-haspopup="dialog" onClick={()=>open(<TalentCard entry={t} fourth close={close}/>)}>{t.name}</button>,
+          <Block title="Таланты и черты"><Grid heads={['Название','Ур.','Проверки / заметки']} rows={c.talents.map((t,index)=>[
+            <button aria-haspopup="dialog" onClick={()=>setTalent(index)}>{f.autoTalents&&active(c,t)&&"✓ "}{t.name}</button>,
             t.rank??1,(!t.trait&&talentInfo(t.name)?.checks&&(!t.notes||t.notes.startsWith('Таланты · Максимум — ')))?talentInfo(t.name)?.checks:t.notes||'—'
           ])}/></Block>
           <Block title="Личные амбиции"><Fields values={{Краткосрочная:f.shortGoal,Долгосрочная:f.longGoal,Мотивация:f.motivation}}/></Block>
@@ -133,7 +139,7 @@ export function ClassicSheet({c,roll,save}:SheetProps){
       </div>
       <div className="classic-columns lower-data">
         <Block title="Оружие"><Grid heads={['Название','Навык','Бросок','Вес','Длина / дальн.','Урон','Особенности']} rows={arms.map(t=>[
-          itemName(t),t.skill,check(t.name,weaponTarget(c,t)),t.net,t.reach,damageText(c,t),<Qualities text={t.features||'—'}/>
+          <>{itemName(t)}<AmmoButton c={c} save={save} index={t.index}/></>,t.skill,check(t.name,weaponTarget(c,t),t.skill),t.net,reachText(c,t),damageText(c,t),<Qualities text={combinedFeatures(t,selectedAmmo(c,t))||'—'}/>
         ])}/></Block>
         <Block title="Заклинания и молитвы"><Grid heads={['Название','Порог / УУ','Дальность','Цель','Длит.','Школа / заметки']} rows={c.spells.map(s=>{
           const info=magicInfo(s)

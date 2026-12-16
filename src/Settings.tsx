@@ -2,7 +2,8 @@ import {memo,useEffect,useRef,useState} from 'react'
 import {ClassicSheet} from './ClassicSheet'
 import {PlayerSheet} from './Player'
 import {standardRates} from './wallet'
-import {BookOpen,Coins,Library} from 'lucide-react'
+import {recalc} from './model'
+import {BookOpen,Coins,Library,Medal} from 'lucide-react'
 import {Form,Panel,type SheetProps} from './ui'
 import {useContent,type ContentOptions} from './content'
 import {defaultCoinRate} from './load'
@@ -54,8 +55,11 @@ export function Settings({c,save,view,apply,close}:Props){
       const copperPerSilver=Number(data.get('copperPerSilver'))
       const changedExchange=silverPerGold!==(c.silverPerGold??standardRates.silverPerGold)
         ||copperPerSilver!==(c.copperPerSilver??standardRates.copperPerSilver)
-      if(weight!==(c.countCoinWeight!==false)||changedRate||changedExchange)
-        save({...c,countCoinWeight:weight,coinsPerWeight,silverPerGold,copperPerSilver})
+      const autoTalents=data.has('autoTalents')
+      const next={...c,countCoinWeight:weight,coinsPerWeight,silverPerGold,copperPerSilver}
+      if(c.fourth&&autoTalents!==!!c.fourth.autoTalents)
+        save(recalc({...next,fourth:{...c.fourth,autoTalents}}))
+      else if(weight!==(c.countCoinWeight!==false)||changedRate||changedExchange) save(next)
       apply(sheet,{legacy:data.has('legacy'),homebrew:data.has('homebrew')})
     }}>
       <Panel icon={Library} title="Справочники">
@@ -64,6 +68,12 @@ export function Settings({c,save,view,apply,close}:Props){
         <label><input type="checkbox" name="homebrew" defaultChecked={options.homebrew}/>
           <span>Домашние правила<small>Показывать записи из источника «Домашнее правило».</small></span></label>
         <p className="hint">Вид листа и фильтры действуют для всех персонажей в этом браузере. Уже выбранные записи сохраняются.</p>
+      </Panel>
+      <Panel icon={Medal} title="Таланты">
+        <label><input type="checkbox" name="autoTalents" defaultChecked={!!c.fourth?.autoTalents}/>
+          <span>Автоматическое применение талантов<small>Показывать кнопки активации у талантов персонажа «{c.name}».</small></span></label>
+        <p className="hint">Активные таланты меняют показатели и добавляют бонусы к успешным проверкам. Условия проверки можно уточнить перед броском.</p>
+        <p className="hint">При отключении вернутся обычные расчёты здоровья, нагрузки, удачи, решимости и скверны. Выбор талантов сохранится.</p>
       </Panel>
       <Panel icon={Coins} title="Курс обмена">
         <div className="fields">

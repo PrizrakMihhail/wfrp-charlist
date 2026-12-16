@@ -1,3 +1,5 @@
+import {initialValue,ranks} from './talentEffects'
+import {TalentList} from './TalentList'
 import { Experience } from './Development'
 import { useState } from 'react'
 import { Eye, Hand, Flag, Gem, Activity, ArrowRight, BicepsFlexed, BookOpen, Clover, Drama, Feather, Flame,
@@ -26,7 +28,7 @@ export function Overview({ c, save, roll, navigate, changeCounter }: SheetProps 
   const { career, level } = careerInfo(fourth?.levelId ?? 0)
   const people = peoples.find(p => p.name === c.race)
   const secondary: [string, number, LucideIcon][] = fourth ? [
-    ['Скорость', load.speed, Footprints], ['Шаг', load.speed * 2, Footprints], ['Бег', load.speed * 4, Zap],
+    ['Скорость', load.speed, Footprints], ['Шаг', load.speed * 2, Footprints], ['Бег', load.run, Zap],
     ['Судьба', c.fate, Clover], ['Упорство', fourth.resilience, Gem],
     ['Порог скверны', corruptionLimit(c), Skull],
   ] : [
@@ -72,7 +74,7 @@ export function Overview({ c, save, roll, navigate, changeCounter }: SheetProps 
         </div>
         {keys.map((key, index) => {
           const Icon = fourth ? [Swords, Target, BicepsFlexed, Shield, Eye, Feather, Hand, BookOpen, Flame, Drama][index] : icons[index]
-          const { base, advances } = c.stats[key]!
+          const base=initialValue(c,key), advances=c.stats[key]!.advances
           const [short, name] = statNames[key]
           return <button key={key} className="stat" title={name + ' · Проверка к100'} aria-label={'Проверка · ' + name + ' · ' + stats[key]}
             aria-description={'Начальное значение ' + base + ', прирост ' + advances}
@@ -89,6 +91,7 @@ export function Overview({ c, save, roll, navigate, changeCounter }: SheetProps 
           <div><Icon size={18}/><strong>{value}</strong></div><span>{name}</span>
         </div>)}
       </div>
+      {!!ranks(c,25)&&<p className="hint">Инициатива для очерёдности хода · {stats.i+10*ranks(c,25)}</p>}
       {load.warning&&<p className="error">{load.warning}</p>}
     </Panel>
     <Panel title="Состояние" icon={Activity} className="condition" action={<Edit what="состояние" onClick={() => setDialog('state')} />}>
@@ -109,7 +112,7 @@ export function Overview({ c, save, roll, navigate, changeCounter }: SheetProps 
     <div className="overview-aside">
     <Panel title="Таланты" icon={Medal} className="summary"
       action={<button className="quiet" onClick={() => navigate('talents')}>Все таланты <ArrowRight /></button>}>
-      {c.talents.length ? <ul>{c.talents.slice(0, 6).map((t, i) => <li key={i}>{t.name}</li>)}</ul> :
+      {c.talents.length ? fourth?.autoTalents?<TalentList c={c} save={save}/>:<ul>{c.talents.slice(0, 6).map((t, i) => <li key={i}>{t.name}</li>)}</ul> :
         <button className="outline" onClick={() => navigate('talents')}><Plus />Добавить талант</button>}
     </Panel>
     {fourth && people && <Panel title="Народ" icon={Drama} className="ancestry">

@@ -1,3 +1,7 @@
+import {AmmoButton} from './Ammo'
+import {combinedFeatures,selectedAmmo,reachText} from './gear'
+import {TalentCard} from './TalentList'
+import {active,initialValue} from './talentEffects'
 import { Qualities } from './Qualities'
 import { MagicCard, spellThreshold } from './MagicList'
 import { useState } from 'react'
@@ -47,12 +51,13 @@ export function PlayerSheet({c,roll,save}:SheetProps){
   const p=c.personal
   const armour=protection(c)
   const load=loadStatus(c)
-  const items=c.items.map((t,i)=>({...gear(t),net:load.rows[i].net}))
+  const items=c.items.map((t,i)=>({...gear(t),index:i,net:load.rows[i].net}))
   const [common,special]=sheetSkills(c)
+  const [talent,setTalent]=useState<number>()
   const [magic,setMagic]=useState<Character['spells'][number]>()
   const [error,setError]=useState('')
-  function check(name:string,value:number|null){
-    return <button type="button" disabled={value===null} aria-label={'Проверка · '+name} onClick={()=>roll({name,target:value!})}>
+  function check(name:string,value:number|null,skill?:string){
+    return <button type="button" disabled={value===null} aria-label={'Проверка · '+name} onClick={()=>roll({name,skill,target:value!})}>
       {value===null?'Не изучен':<><Dices size={14}/>{value}</>}</button>
   }
   function skills(list:Skill[]){
@@ -66,16 +71,18 @@ export function PlayerSheet({c,roll,save}:SheetProps){
     try{save(key==='wounds'||key==='fortune'?{...c,[key]:value}:{...c,fourth:{...f,[key]:value}});setError('')}
     catch{setError('Изменение не сохранено. Проверьте предел показателя и доступность хранилища.')}
   }
-  return <>{magic&&<MagicCard entry={magic} fourth close={()=>setMagic(undefined)}/>}<section className="folio">
+  return <>
+    {talent!==undefined&&c.talents[talent]&&<TalentCard entry={c.talents[talent]} fourth controls={{c,save,index:talent}} close={()=>setTalent(undefined)}/>}
+    {magic&&<MagicCard entry={magic} fourth close={()=>setMagic(undefined)}/>}<section className="folio">
     <h2>{c.name}</h2>
     {facts({Народ:c.race,Класс:career?.group,Карьера:c.career,Ступень:level?.name,Статус:level?.status,Путь:p?.path,
       Пол:c.gender,Возраст:c.age,Рост:p?.height,Волосы:p?.hair,Глаза:p?.eyes,Родина:c.origin})}
     <h3>Характеристики</h3>
     <div className="paper-scroll"><table className="stat-table"><thead><tr><th>Показатель</th>{fourthKeys.map(k=><th key={k}>{names4[k][0]}</th>)}</tr></thead>
-    <tbody>{(['base','advances'] as const).map(key=><tr key={key}><td>{key==='base'?'Начало':'Шаги'}</td>{fourthKeys.map(k=><td key={k}>{c.stats[k]![key]}</td>)}</tr>)}
+    <tbody>{(['base','advances'] as const).map(key=><tr key={key}><td>{key==='base'?'Начало':'Шаги'}</td>{fourthKeys.map(k=><td key={k}>{key==='base'?initialValue(c,k):c.stats[k]!.advances}</td>)}</tr>)}
     <tr><td>Итог</td>{fourthKeys.map(k=><td key={k}>{check(names4[k][1],current(c,k))}</td>)}</tr></tbody></table></div>
     {load.warning&&<p>{load.warning}</p>}
-    {facts({Скорость:load.speed,Шаг:load.speed*2,Бег:load.speed*4,Судьба:c.fate,Упорство:f.resilience,Мотивация:f.motivation,
+    {facts({Скорость:load.speed,Шаг:load.speed*2,Бег:load.run,Судьба:c.fate,Упорство:f.resilience,Мотивация:f.motivation,
       'Свободно опыта':c.xp-c.spentXP,Потрачено:c.spentXP,Всего:c.xp,Скверна:f.corruption})}
     <div className="paper-steps">{([['wounds','Здоровье',c.wounds,c.maxWounds],['fortune','Удача',c.fortune,resourceLimits(c).fortune],
       ['resolve','Решимость',f.resolve,resourceLimits(c).resolve],['advantage','Преимущество',f.advantage,999]] as const).map(([key,title,value,max])=>
@@ -85,11 +92,11 @@ export function PlayerSheet({c,roll,save}:SheetProps){
     <h3>Общие навыки</h3>
     <div className="paper-pair">{skills(common.slice(0,13))}{skills(common.slice(13))}</div>
     <div className="paper-pair"><div><h3>Профессиональные навыки и специализации</h3>{special.length?skills(special):'—'}</div>
-    <div><h3>Таланты и черты</h3>{c.talents.map((t,i)=><p key={i}><b>{t.name} · {t.rank??1}</b> {t.notes}</p>)}</div></div>
+    <div><h3>Таланты и черты</h3>{c.talents.map((t,i)=><p key={i}><button type="button" aria-haspopup="dialog" onClick={()=>setTalent(i)}>{f.autoTalents&&active(c,t)&&"✓ "}{t.name} · {t.rank??1}</button> {t.notes}</p>)}</div></div>
     <h3>Оружие</h3>
     <div className="paper-scroll"><table className="weapon-table"><thead><tr><th>Название / тип</th><th>Навык</th><th>Бросок</th><th>Урон</th><th>Длина / дальность</th><th>Вес</th><th>Особенности</th></tr></thead>
-    <tbody>{items.filter(t=>weapon(t)&&isWorn(t)).map((t,i)=><tr key={i}><td><b>{t.name}</b><br/>{t.type} · {t.hand}</td><td>{t.skill}</td>
-      <td>{t.broken?"Сломано":check(t.name,weaponTarget(c,t))}</td><td>{damageText(c,t)}</td><td>{t.reach}</td><td>{t.net}</td><td>{t.features?<Qualities text={t.features}/>:'—'}</td></tr>)}</tbody></table></div>
+    <tbody>{items.filter(t=>weapon(t)&&isWorn(t)).map((t,i)=><tr key={i}><td><b>{t.name}</b><br/>{t.type} · {t.hand}<AmmoButton c={c} save={save} index={t.index}/></td><td>{t.skill}</td>
+      <td>{t.broken?"Сломано":check(t.name,weaponTarget(c,t),t.skill)}</td><td>{damageText(c,t)}</td><td>{reachText(c,t)}</td><td>{t.net}</td><td><Qualities text={combinedFeatures(t,selectedAmmo(c,t))||'—'}/></td></tr>)}</tbody></table></div>
     <h3>Броня</h3>
     <small>В защите каждой зоны учтён бонус выносливости +{toughness(c)}</small>
     {facts(Object.fromEntries(parts.map(k=>[zones[k],armour[k]])))}

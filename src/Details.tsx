@@ -4,7 +4,7 @@ import { BagSelect, GearFields, gearFields } from './GearFields'
 import { MagicList, magicInfo, magicVariants, spellThreshold } from './MagicList'
 import { TalentList } from './TalentList'
 import { InventoryList } from './InventoryList'
-import { gear, protection, toughness } from './gear'
+import { forgetAmmo, withAmmo, gear, protection, toughness } from './gear'
 import { useState } from 'react'
 import { Backpack, Coins, Delete, Dices, Minus, NotebookPen, Plus, ScrollText, Search, Shield,
   Sparkles, Medal, Trash2 } from 'lucide-react'
@@ -132,12 +132,16 @@ export function Entries({ c, save, list }: SheetProps & { list: List }) {
     const name = field(data, 'name')
     if (!name) throw new Error('Введите название.')
     const entry = { name, notes: field(data, 'notes'),
-      ...(c.fourth && list === 'talents' ? { rank: num(data, 'rank'), trait: field(data,'type') === 'trait' } : {}) }
+      ...(c.fourth && list === 'talents' ? {
+        rank: num(data, 'rank'), trait: field(data,'type') === 'trait',
+        active: field(data,'type')==='trait'?undefined:existing?.name===name?c.talents[index!].active:c.fourth.autoTalents?false:undefined,
+      } : {}) }
     const magicKey = spell && c.fourth && name===spell.name ? field(data,'magicKey') || magicInfo(spell)?.key : undefined
     if(list==='items'){
       const items=[...c.items]
       const updated={...entry,quantity:num(data,'quantity'),weight:num(data,'weight'),...gearFields(data)}
       if(c.fourth){
+        if(updated.category==='ammo') updated.ammoId=item?.ammoId
         updated.capacity=num(data,'capacity')
         updated.fixedWeight=data.has('fixedWeight')
         updated.bagId=item?.bagId
@@ -148,7 +152,9 @@ export function Entries({ c, save, list }: SheetProps & { list: List }) {
         }
       }
       items[index!]=updated
-      const next={...c,items}
+      let next={...c,items}
+      if(c.fourth&&updated.category==='ranged') next=withAmmo(next,index!,field(data,'ammo'))
+      if(updated.category!=='ammo'||updated.broken||!updated.quantity) next=forgetAmmo(next,item?.ammoId)
       save(bagSpace(updated)?next:unpack(next,item?.bagId))
       return
     }
@@ -166,7 +172,7 @@ export function Entries({ c, save, list }: SheetProps & { list: List }) {
       {c.fourth && <button className="outline from-book" onClick={() => choose(true)}><ScrollText />Из справочника</button>}
       {list === 'spells' && !c.fourth && <p className="hint">Магия · {c.magic}</p>}
       {list==='items' ? <InventoryList c={c} save={save} edit={setIndex}/> :
-        list==='talents' ? <TalentList c={c} edit={setIndex}/> : <MagicList c={c} edit={setIndex}/>}
+        list==='talents' ? <TalentList c={c} save={save} edit={setIndex}/> : <MagicList c={c} edit={setIndex}/>}
       {!c[list].length && <div className="empty-list">
         <button className="outline" onClick={add}><Plus />Добавить {single}</button>
       </div>}
@@ -196,7 +202,7 @@ export function Entries({ c, save, list }: SheetProps & { list: List }) {
         {list === 'spells' && threshold && <NumberField name="casting" label={threshold} value={c.spells[index]?.casting ?? 0} />}
         <label>{list==='items'?'Заметки':list==='talents'||(spell&&c.fourth&&magicInfo(spell))?'Личные заметки и дополнительные эффекты':'Описание и эффекты'}<textarea name="notes" maxLength={20000} defaultValue={selected?.notes} /></label>
         {existing && <DropEntry name={single} remove={() => {
-          save(unpack(recalc({ ...c, [list]: c[list].filter((_, i) => i !== index) }),item?.bagId))
+          save(forgetAmmo(unpack(recalc({ ...c, [list]: c[list].filter((_, i) => i !== index) }),item?.bagId),item?.ammoId))
           close()
         }} />}
       </Form>

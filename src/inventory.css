@@ -1,3 +1,11 @@
+.ammo-info {font-size:14px;overflow-wrap:anywhere;border-left:2px solid var(--gold);background:#bb935012;padding:8px 12px}
+.ammo-info div {margin-top:4px}
+:is(.classic,.folio) button.ammo-button {display:block;margin:4px 0 0;padding:4px 6px;font-size:.95em;text-align:left;overflow-wrap:anywhere;color:#74342b;background:#74342b0d;border:1px solid #74342b4a;border-radius:4px}
+.ammo-print {display:none}
+@media print {
+  :is(.classic,.folio) button.ammo-button {display:none}
+  .ammo-print {display:block;font-size:.9em}
+}
 .sheet-page { padding-block:16px 40px }
 .sheet-tools { display:flex;justify-content:space-between;gap:8px;margin-bottom:16px }
 .open-sheet svg { width:18px }

@@ -52,7 +52,7 @@ const entries: Record4[] = [
   ...talents.map(t => ({ ...t, source:'talent', kind:'talents' as const, detail:'Максимум — ' + t.max })),
   ...reference.map(t => ({ ...t, detail:t.source==='quality'?join(t.detail,qualityText[t.id]):t.detail, kind: t.source === 'creature-trait' ? 'talents' as const : undefined })),
   ...items.map(t => ({ ...t, itemType:catalogueType(t), kind:'items' as const, detail:join(t.group,t.price,t.weight === null ? 'Вес не указан' : 'Вес ' + t.weight,
-    t.capacity ? 'Вместимость ' + t.capacity : '', t.rarity, t.ap ? 'КБ ' + t.ap : '',t.zones,t.qualities,t.effect,t.damage && "Урон "+t.damage,t.reach) })),
+    t.capacity ? 'Вместимость ' + t.capacity : '', t.rarity, t.ap ? 'КБ ' + t.ap : '',t.zones,t.qualities,t.effect,t.damage && "Урон "+t.damage,t.reach&&(t.source==='item-ammunition'?'Дальность ':'')+t.reach) })),
   ...magic.map(t => ({ ...t, magicGroup:t.group, kind:'spells' as const, detail:join(t.group,
     t.casting === null ? '' : (t.source === 'rune' ? 'Требуется УУ ' : 'Порог ') + t.casting) })),
 ]
@@ -93,7 +93,7 @@ export function Reference({ c, save, kind, close }: Pick<SheetProps,'c'|'save'> 
     }
     else if (e.kind === 'spells') updated = { ...c, spells: [...c.spells, { name, notes:'', magicKey:e.source+'/'+e.id, casting: e.casting ?? 0 }] }
     else if (e.kind === 'talents') updated = recalc({ ...c, talents: [...c.talents, {
-      name, notes:e.source==='talent'?'':notes, rank: 1, trait: e.source === 'creature-trait',
+      name, active:c.fourth?.autoTalents&&e.source==='talent'?false:undefined, notes:e.source==='talent'?'':notes, rank: 1, trait: e.source === 'creature-trait',
     }] })
     else if (['condition','mutation','diseas','symptom','psychology'].includes(e.source)) {
       updated = { ...c, fourth: { ...c.fourth!, effects: [c.fourth!.effects, name].filter(Boolean).join(', ') } }

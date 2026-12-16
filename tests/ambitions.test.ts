@@ -1,5 +1,5 @@
 import { expect,it } from 'vitest'
-import { exampleFourth } from '../src/fourth'
+import { exampleFourth } from './fixtures'
 import { charSchema,exportJSON,importJSON } from '../src/model'
 import { goalText, resolveGoal, saveGoal } from '../src/ambitions'
 import { journal } from '../src/experience'

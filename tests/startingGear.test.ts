@@ -2,7 +2,7 @@ import {it,expect} from 'vitest'
 import levels from '../src/data/4e/levels.json'
 import {collectGear,startingSets,portion} from '../src/startingGear'
 import {charSchema} from '../src/model'
-import {exampleFourth} from '../src/fourth'
+import { exampleFourth } from './fixtures'
 
 it('собирает оба набора для каждой стартовой ступени',()=>{
   const c=exampleFourth()

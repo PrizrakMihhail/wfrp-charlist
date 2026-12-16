@@ -1,6 +1,5 @@
 import { PGlite } from '@electric-sql/pglite'
-import { exampleFourth } from '../src/fourth'
-import { example } from '../src/library'
+import { example, exampleFourth } from './fixtures'
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest'
 import migration from '../supabase/migrations/20261215000000_wfrp_characters.sql?raw'
 

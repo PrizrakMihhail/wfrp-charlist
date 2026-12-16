@@ -1,8 +1,9 @@
 import { expect, it } from 'vitest'
 import { carryingCapacity, charSchema, corruptionLimit, createFourth, current, exportJSON, fourthKeys,
   health, importJSON, profileOf, recalc, resourceLimits, skillTarget, testResult4 } from '../src/model'
-import { example } from '../src/library'
-import { careerInfo, careerRoll, careerSkills, catalogue4, exampleFourth, splitSkills } from '../src/fourth'
+import { example } from './fixtures'
+import { careerInfo, careerRoll, careerSkills, catalogue4, splitSkills } from '../src/fourth'
+import { exampleFourth } from './fixtures'
 import people from '../src/data/4e/peoples.json'
 import careers from '../src/data/4e/careers.json'
 import levels from '../src/data/4e/levels.json'

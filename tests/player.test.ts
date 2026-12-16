@@ -1,5 +1,5 @@
 import { expect,it } from 'vitest'
-import { exampleFourth } from '../src/fourth'
+import { exampleFourth } from './fixtures'
 import { charSchema, exportJSON, importJSON, current } from '../src/model'
 import { catalogueType, fromBook, gear, protection, weaponTarget, damageText, weapon } from '../src/gear'
 import { sheetSkills } from '../src/Player'

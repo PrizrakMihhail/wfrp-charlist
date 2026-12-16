@@ -1,7 +1,7 @@
 import {it,expect} from 'vitest'
 import {renderToStaticMarkup} from 'react-dom/server'
 import {ClassicSheet} from '../src/ClassicSheet'
-import {exampleFourth} from '../src/fourth'
+import { exampleFourth } from './fixtures'
 import {protection} from '../src/gear'
 
 it('выводит данные персонажа и экипировки в двух частях классического листа',()=>{

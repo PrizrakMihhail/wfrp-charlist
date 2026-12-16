@@ -1,9 +1,15 @@
+import { example, exampleFourth } from './fixtures'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { changeLocal, draftPrefix, locals, recoverDrafts } from '../src/storage'
 import { createCharacter, charSchema, exportJSON, importJSON } from '../src/model'
 import { catalogue } from '../src/library'
 import careers from '../src/data/careers.json'
 import talents from '../src/data/talents.json'
+
+function saved(sheet = example()) {
+  changeLocal(undefined, sheet)
+  return sheet
+}
 
 beforeEach(() => {
   const values: Record<string, string> = {}
@@ -17,9 +23,9 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals() })
 
 it('сохраняет независимые списки и оставляет старое хранилище 2e без изменений', () => {
-  const [two] = locals()
+  const two = saved()
   const original = localStorage.getItem('wfrp2.local.v1')
-  const [four] = locals(4)
+  const four = saved(exampleFourth())
   expect(four.fourth).toBeDefined()
   expect(() => changeLocal(two, four)).toThrow(/редакцию/)
   const copy = importJSON(exportJSON(four))
@@ -32,16 +38,18 @@ it('сохраняет независимые списки и оставляет
   expect(locals(4)).toEqual([copy])
 })
 
-it('создаёт пример только при первом запуске и не возвращает удалённый лист', () => {
-  const [sample] = locals()
-  expect(sample.skills.length).toBe(6)
+it('начинает с пустых списков без записи в браузер и не возвращает удалённый лист', () => {
+  expect(locals(2)).toEqual([])
+  expect(locals(4)).toEqual([])
+  expect(Object.keys(localStorage)).toEqual([])
+  const sample = saved()
   expect(locals()).toEqual([sample])
   changeLocal(sample, null)
   expect(locals()).toEqual([])
 })
 
 it('сохраняет правки в другом листе и не заменяет лист устаревшей копией', () => {
-  const [first] = locals()
+  const first = saved()
   const second = createCharacter('Анна', 'Человек', 'Стражник')
   changeLocal(undefined, second)
   const edited = { ...first, name: 'Конрад', updatedAt: '2021-01-01T10:00:00.000Z' }
@@ -53,7 +61,7 @@ it('сохраняет правки в другом листе и не заме�
 })
 
 it('показывает только черновики владельца, отличающиеся от облачных листов', () => {
-  const [sample] = locals()
+  const sample = saved()
   const draft = { ...sample, notes: 'Изменения в поезде' }
   const key = draftPrefix('alice') + 'tab.' + sample.id
   localStorage.setItem(key, JSON.stringify(draft))
@@ -73,13 +81,13 @@ it('не создаёт новый лист поверх повреждённо�
 
 it('поддерживает локальные листы в браузере без randomUUID', () => {
   vi.stubGlobal('crypto', { getRandomValues: crypto.getRandomValues.bind(crypto) })
-  const original = locals()[0]
+  const original = saved()
   const copy = importJSON(exportJSON(original))
   expect(charSchema.parse(copy).id).not.toEqual(original.id)
 })
 
 it('справочники не содержат повторов и принимаются моделью', () => {
-  const c = locals()[0]
+  const c = saved()
   const skills = catalogue.map(skill => ({ ...skill, level: 1 }))
   const names = [catalogue.map(s => s.name), careers, talents]
   for (const list of names) {

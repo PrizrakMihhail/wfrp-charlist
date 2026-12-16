@@ -1,5 +1,5 @@
 import {it,expect} from 'vitest'
-import {exampleFourth} from '../src/fourth'
+import { exampleFourth } from './fixtures'
 import {loadStatus,current,skillTarget,exportJSON,importJSON} from '../src/model'
 import {assignBag,itemLoad,unpack} from '../src/load'
 import {fromBook} from '../src/gear'

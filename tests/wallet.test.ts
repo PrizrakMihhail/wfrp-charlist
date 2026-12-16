@@ -1,6 +1,6 @@
 import {it,expect} from 'vitest'
 import {transaction} from '../src/wallet'
-import {exampleFourth} from '../src/fourth'
+import { exampleFourth } from './fixtures'
 import {exportJSON,importJSON} from '../src/model'
 
 const c={...exampleFourth(),gold:1,silver:20,copper:12}

@@ -1,7 +1,7 @@
 import { expect,it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MagicCard, magicInfo, spellThreshold } from '../src/MagicList'
-import { exampleFourth } from '../src/fourth'
+import { exampleFourth } from './fixtures'
 import { exportJSON, importJSON } from '../src/model'
 import magic from '../src/data/4e/magic.json'
 

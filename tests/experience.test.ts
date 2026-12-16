@@ -1,6 +1,5 @@
 import { expect, it } from 'vitest'
-import { exampleFourth } from '../src/fourth'
-import { example } from '../src/library'
+import { example, exampleFourth } from './fixtures'
 import { advance, choices, journal, price, record, type Entry } from '../src/experience'
 import { charSchema, exportJSON, importJSON } from '../src/model'
 

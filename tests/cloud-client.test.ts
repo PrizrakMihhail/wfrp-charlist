@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createCharacter } from '../src/model'
-import { exampleFourth } from '../src/fourth'
+import { exampleFourth } from './fixtures'
 
 const createClient = vi.hoisted(() => vi.fn())
 vi.mock('@supabase/supabase-js', () => ({ createClient }))

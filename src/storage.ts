@@ -1,16 +1,11 @@
 import { charSchema, type Character, type Edition } from './model'
-import { example } from './library'
-import { exampleFourth } from './fourth'
 
 const localKey = (edition: Edition) => 'wfrp' + edition + '.local.v1'
 export const draftPrefix = (owner: string) => 'wfrp2.pending.' + owner + '.'
 
 export function locals(edition: Edition = 2): Character[] {
   const saved = localStorage.getItem(localKey(edition))
-  if (saved !== null) return charSchema.array().parse(JSON.parse(saved))
-  const initial = [edition === 4 ? exampleFourth() : example()]
-  localStorage.setItem(localKey(edition), JSON.stringify(initial))
-  return initial
+  return saved === null ? [] : charSchema.array().parse(JSON.parse(saved))
 }
 
 export function changeLocal(previous: Character | undefined, next: Character | null) {

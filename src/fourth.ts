@@ -1,4 +1,4 @@
-import { createFourth, fourthKeys, recalc, type Character, type Skill } from './model'
+import { type Character, type Skill } from './model'
 import { statNames } from './library'
 import careers from './data/4e/careers.json'
 import levels from './data/4e/levels.json'
@@ -41,20 +41,4 @@ export function careerSkills(c: Character) {
   }
   path.set(level.tier,level)
   return [...path.values()].flatMap(l=>splitSkills(l.skills))
-}
-
-export function exampleFourth() {
-  const c = createFourth('Конрад Вольф', peoples[0].name, 'Охотник за головами')
-  fourthKeys.forEach((key, index) => {
-    c.stats[key] = { base: [36, 38, 31, 33, 35, 37, 32, 32, 34, 29][index], advances: [5, 8, 0, 5, 0, 5, 0, 0, 5, 0][index] }
-  })
-  const profile = recalc({
-    ...c, age: '34', origin: 'Альтдорф, Рейкланд', xp: 1250, spentXP: 900,
-    fourth: { ...c.fourth!, levelId: 226, motivation: 'Справедливость', corruption: 1 },
-    skills: ['Наблюдательность','Интуиция','Скрытность','Выслеживание','Стойкость','Атлетика']
-      .map((name, i) => ({ ...catalogue4.find(s => s.name === name)!, level: i === 0 ? 10 : 5 })),
-    talents: ['Тень','Меткость','Сильная спина'].map(name => ({ name, rank: 1, notes: '' })),
-    gold: 7, silver: 12, copper: 4, items: [{name:'Верёвка (10 ярдов)', quantity:1, weight:1, notes:''}],
-  }, true)
-  return { ...profile, wounds: profile.maxWounds - 3, fortune: c.fortune - 1 }
 }

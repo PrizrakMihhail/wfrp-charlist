@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Eye, Hand, Flag, Gem, Activity, ArrowRight, BicepsFlexed, BookOpen, Clover, Drama, Feather, Flame,
   Footprints, Heart, Medal, Minus, Plus, ScrollText, Shield, ShieldPlus, Skull, Sparkles,
   Swords, Target, Zap, type LucideIcon } from 'lucide-react'
-import { fourthKeys, statKeys, statsOf, skillTarget, type Skill, resourceLimits, corruptionLimit } from './model'
+import { loadStatus, fourthKeys, statKeys, statsOf, skillTarget, type Skill, resourceLimits, corruptionLimit } from './model'
 import { labels2, names4, careerInfo } from './fourth'
 import peoples from './data/4e/peoples.json'
 import { Edit, Panel, type SheetProps } from './ui'
@@ -18,6 +18,7 @@ export function Overview({ c, save, roll, navigate, changeCounter }: SheetProps 
   const [dialog, setDialog] = useState<'stats' | 'state'>()
   const close = () => setDialog(undefined)
   const stats = statsOf(c)
+  const load=loadStatus(c)
   const limits = resourceLimits(c)
   const fourth = c.fourth
   const keys = fourth ? fourthKeys : statKeys
@@ -25,7 +26,7 @@ export function Overview({ c, save, roll, navigate, changeCounter }: SheetProps 
   const { career, level } = careerInfo(fourth?.levelId ?? 0)
   const people = peoples.find(p => p.name === c.race)
   const secondary: [string, number, LucideIcon][] = fourth ? [
-    ['Скорость', c.movement, Footprints], ['Шаг', c.movement * 2, Footprints], ['Бег', c.movement * 4, Zap],
+    ['Скорость', load.speed, Footprints], ['Шаг', load.speed * 2, Footprints], ['Бег', load.speed * 4, Zap],
     ['Судьба', c.fate, Clover], ['Упорство', fourth.resilience, Gem],
     ['Порог скверны', corruptionLimit(c), Skull],
   ] : [
@@ -88,6 +89,7 @@ export function Overview({ c, save, roll, navigate, changeCounter }: SheetProps 
           <div><Icon size={18}/><strong>{value}</strong></div><span>{name}</span>
         </div>)}
       </div>
+      {load.warning&&<p className="error">{load.warning}</p>}
     </Panel>
     <Panel title="Состояние" icon={Activity} className="condition" action={<Edit what="состояние" onClick={() => setDialog('state')} />}>
       {track('wounds', fourth ? 'Здоровье' : 'Раны', Heart, c.maxWounds)}

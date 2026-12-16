@@ -1,3 +1,4 @@
+import { loadStatus } from './model'
 import { Qualities } from './Qualities'
 import { useState } from 'react'
 import { Backpack, Shield, Shirt, Swords } from 'lucide-react'
@@ -7,7 +8,7 @@ import { Edit, Modal, type SheetProps } from './ui'
 import './inventory.css'
 
 const categoryName=(t:Item)=>t.category && t.category!=='other'?categories[t.category]:t.type||categories.other
-function ItemCard({item:t,close}:{item:Item;close:()=>void}){
+export function ItemCard({item:t,close}:{item:Item;close:()=>void}){
   const Icon=t.category==='armour'?Shield:weapon(t)?Swords:Backpack
   const damaged=t.zones?.some(z=>zoneAP(t,z)<(t.ap??0))
   return <Modal title={t.name} close={close}>
@@ -35,23 +36,28 @@ function ItemCard({item:t,close}:{item:Item;close:()=>void}){
 export function InventoryList({c,save,edit}:Pick<SheetProps,'c'|'save'> & {edit:(index:number)=>void}){
   const [view,setView]=useState<number>()
   const [error,setError]=useState('')
+  const load=loadStatus(c)
   const rows=c.items.map((entry,i)=>({item:gear(entry),i}))
     .sort((a,b)=>Number(isWorn(b.item))-Number(isWorn(a.item)))
   function toggle(item:Item,i:number){
     const items=[...c.items]
-    items[i]={...item,equipped:!isWorn(item)}
+    items[i]={...item,packedIn:undefined,equipped:!isWorn(item)}
     try { save({...c,items});setError('') }
     catch(e){setError(e instanceof Error?e.message:'Не удалось сохранить изменение.')}
   }
   return <>
+    <p className="hint">Общая нагрузка · {load.total}{c.fourth&&' / '+load.limit+(c.countCoinWeight===false?' · Вес монет отключён':' · Вес монет '+load.money.net+' из '+load.coins+' (1 за 200)')}</p>
+    {load.warning&&<p className="error">{load.warning}</p>}
     {error&&<p role="alert" className="error">{error}</p>}
     {rows.map(({item:t,i})=>{
       const worn=isWorn(t)
+      const row=load.rows[i]
       const action=(worn?'Снять ':'Надеть ')+t.name
       return <div key={i} className={'pack-row'+(worn?' worn':'')}>
         <button className="pack-summary" onClick={()=>setView(i)}>
-          <span><b>{t.name}</b><small>{categoryName(t)}</small></span>
-          <span>{t.quantity} шт.</span><span>Вес {t.weight}</span><span>{t.price||'—'}</span>
+          <span><b>{t.name}</b><small>{categoryName(t)}{row.bag>=0&&' · Внутри: '+c.items[row.bag].name}
+            {row.space>0&&<span className={row.used>row.space?'error':''}> · Заполнено {row.used} / {row.space}{row.used>row.space?' · Переполнено':''}</span>}</small></span>
+          <span>{t.quantity} шт.</span><span title={'За единицу: '+t.weight+' · До упаковки: '+row.raw}>Вес {row.net}</span><span>{t.price||'—'}</span>
         </button>
         <button className="icon" title={action} aria-label={action} aria-pressed={worn} disabled={!t.quantity} onClick={()=>toggle(t,i)}><Shirt size={18}/></button>
         <Edit what={'предмет «'+t.name+'»'} onClick={()=>edit(i)}/>

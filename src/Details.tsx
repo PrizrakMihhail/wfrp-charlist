@@ -1,4 +1,5 @@
-import { GearFields, gearFields } from './GearFields'
+import { assignBag, bagSpace, unpack } from './load'
+import { BagSelect, GearFields, gearFields } from './GearFields'
 import { MagicList, magicInfo, magicVariants, spellThreshold } from './MagicList'
 import { TalentList } from './TalentList'
 import { InventoryList } from './InventoryList'
@@ -6,7 +7,7 @@ import { gear, protection, toughness } from './gear'
 import { useState } from 'react'
 import { Backpack, Coins, Dices, NotebookPen, Plus, ScrollText, Search, Shield,
   Sparkles, Medal, Trash2 } from 'lucide-react'
-import { statKeys, fourthKeys, recalc, carryingCapacity, skillTarget, type Skill, type Character, type Attribute } from './model'
+import { statKeys, fourthKeys, recalc, skillTarget, type Skill, type Character, type Attribute } from './model'
 import { catalogue, zones } from './library'
 import { careerSkills, labels2, names4, catalogue4, splitSkills } from './fourth'
 import { Reference } from './Reference'
@@ -132,9 +133,26 @@ export function Entries({ c, save, list }: SheetProps & { list: List }) {
     const entry = { name, notes: field(data, 'notes'),
       ...(c.fourth && list === 'talents' ? { rank: num(data, 'rank'), trait: field(data,'type') === 'trait' } : {}) }
     const magicKey = spell && c.fourth && name===spell.name ? field(data,'magicKey') || magicInfo(spell)?.key : undefined
+    if(list==='items'){
+      const items=[...c.items]
+      const updated={...entry,quantity:num(data,'quantity'),weight:num(data,'weight'),...gearFields(data)}
+      if(c.fourth){
+        updated.capacity=num(data,'capacity')
+        updated.fixedWeight=data.has('fixedWeight')
+        updated.bagId=item?.bagId
+        updated.packedIn=assignBag(items,field(data,'bag'))
+        if(updated.packedIn){
+          if(updated.capacity) throw new Error('Вложенные контейнеры не поддерживаются.')
+          updated.equipped=false
+        }
+      }
+      items[index!]=updated
+      const next={...c,items}
+      save(bagSpace(updated)?next:unpack(next,item?.bagId))
+      return
+    }
     const entries = [...c[list]]
-    entries[index!] = list === 'items' ? { ...entry, quantity: num(data, 'quantity'), weight: num(data, 'weight'), ...gearFields(data) }
-      : list === 'spells' ? { ...entry, casting: threshold?num(data, 'casting'):spell?.casting??0,
+    entries[index!] = list === 'spells' ? { ...entry, casting: threshold?num(data, 'casting'):spell?.casting??0,
         ...(magicKey?{magicKey}:{}) } : entry
     save(recalc({ ...c, [list]: entries }))
   }
@@ -145,7 +163,6 @@ export function Entries({ c, save, list }: SheetProps & { list: List }) {
     </Modal>}
     <Panel title={c.fourth && list === 'spells' ? 'Магия и чудеса' : title} icon={icon} action={<button className="quiet" onClick={add}><Plus />Добавить</button>}>
       {c.fourth && <button className="outline from-book" onClick={() => choose(true)}><ScrollText />Из справочника</button>}
-      {list === 'items' && <p className="hint">Общая нагрузка · {c.items.reduce((sum, i) => sum + i.weight * i.quantity, 0).toLocaleString('ru-RU')}{c.fourth && ' / ' + carryingCapacity(c)}</p>}
       {list === 'spells' && !c.fourth && <p className="hint">Магия · {c.magic}</p>}
       {list==='items' ? <InventoryList c={c} save={save} edit={setIndex}/> :
         list==='talents' ? <TalentList c={c} edit={setIndex}/> : <MagicList c={c} edit={setIndex}/>}
@@ -170,7 +187,7 @@ export function Entries({ c, save, list }: SheetProps & { list: List }) {
           <NumberField label="Количество" name="quantity" max={999999} value={item?.quantity ?? 1} />
           <NumberField label="Нагрузка за единицу" name="weight" max={999999} decimal value={item?.weight ?? 0} />
         </div>}
-        {list === 'items' && <GearFields item={item} c={c}/>}
+        {list === 'items' && <GearFields item={item} c={c} index={index}/>}
         {spell && variants.length>1&&<label>Источник описания<select name="magicKey" defaultValue={magicInfo(spell)?.key??''}>
           <option value="" disabled>Выберите версию</option>
           {variants.map(t=><option key={t.key} value={t.key}>{t.group} · {t.book}</option>)}
@@ -178,7 +195,7 @@ export function Entries({ c, save, list }: SheetProps & { list: List }) {
         {list === 'spells' && threshold && <NumberField name="casting" label={threshold} value={c.spells[index]?.casting ?? 0} />}
         <label>{list==='items'?'Заметки':list==='talents'||(spell&&c.fourth&&magicInfo(spell))?'Личные заметки и дополнительные эффекты':'Описание и эффекты'}<textarea name="notes" maxLength={20000} defaultValue={selected?.notes} /></label>
         {existing && <DropEntry name={single} remove={() => {
-          save(recalc({ ...c, [list]: c[list].filter((_, i) => i !== index) }))
+          save(unpack(recalc({ ...c, [list]: c[list].filter((_, i) => i !== index) }),item?.bagId))
           close()
         }} />}
       </Form>
@@ -186,29 +203,61 @@ export function Entries({ c, save, list }: SheetProps & { list: List }) {
   </div>
 }
 
+const money = { gold: 'Золотые кроны', silver: 'Серебряные шиллинги', copper: 'Медные пенни' }
+const coins = Object.keys(money) as (keyof typeof money)[]
+
+function Wallet({c,save,close}: Pick<SheetProps,'c'|'save'> & {close:()=>void}) {
+  const [subtract,setSubtract]=useState(false)
+  const [amounts,setAmounts]=useState({gold:'',silver:'',copper:''})
+  const balance=(k:keyof typeof money)=>c[k]+(subtract?-1:1)*Number(amounts[k])
+  return <Modal title="Кошелёк" close={close}>
+    <Form close={close} submit={data=>{
+      for(const k of coins){
+        const value=balance(k)
+        if(value<0) throw new Error('Недостаточно монет. '+money[k]+' — в наличии '+c[k]+'.')
+        if(!Number.isInteger(value)||value>999999) throw new Error('Допустимый остаток от 0 до 999999 монет каждого вида.')
+      }
+      const items=[...c.items]
+      const wallet=c.fourth?{coinBag:assignBag(items,field(data,'bag')),countCoinWeight:data.has('countCoinWeight')}:{}
+      save({...c,items,...wallet,gold:balance('gold'),silver:balance('silver'),copper:balance('copper')})
+    }}>
+      <label>Операция<select value={subtract?'subtract':'add'} onChange={e=>setSubtract(e.target.value==='subtract')}>
+        <option value="add">Добавить</option><option value="subtract">Отнять</option>
+      </select></label>
+      {coins.map(k=><label key={k}>
+        <span className="split">{money[k]} <output>{c[k]} → {balance(k)}</output></span>
+        <input type="number" min={0} step={1} max={999999} inputMode="numeric" placeholder="0"
+          value={amounts[k]} onChange={e=>setAmounts({...amounts,[k]:e.target.value})}/>
+      </label>)}
+      {c.fourth&&<>
+        <label className="wear-check"><input type="checkbox" name="countCoinWeight" defaultChecked={c.countCoinWeight!==false}/>Учитывать вес монет</label>
+        <p className="hint">Каждые 200 монет любого достоинства дают 1 единицу нагрузки.</p>
+        <BagSelect c={c} id={c.coinBag} label="Хранить монеты в контейнере"/>
+      </>}
+    </Form>
+  </Modal>
+}
+
 function Equipment({ c, save }: Pick<SheetProps, 'c' | 'save'>) {
-  const [editing, setEditing] = useState(false)
-  const close = () => setEditing(false)
+  const [editing, setEditing] = useState<'wallet'|'armour'>()
+  const close = () => setEditing(undefined)
   const totals=protection(c)
-  const money = { gold: 'Золотые кроны', silver: 'Серебряные шиллинги', copper: 'Медные пенни' }
   const parts = Object.keys(zones) as (keyof typeof zones)[]
-  const coins = Object.keys(money) as (keyof typeof money)[]
-  const action = <Edit what="снаряжение и деньги" onClick={() => setEditing(true)} />
   return <div className="stack">
-    <Panel icon={Coins} title="Кошелёк" action={action}>
+    <Panel icon={Coins} title="Кошелёк" action={<Edit what="кошелёк" onClick={()=>setEditing('wallet')}/>}>
       <div className="purse">{coins.map(k => <div key={k}>{money[k]}<b>{c[k]}</b></div>)}</div>
     </Panel>
-    <Panel icon={Shield} title="Очки брони" action={action}>
+    <Panel icon={Shield} title="Очки брони" action={<Edit what="очки брони" onClick={()=>setEditing('armour')}/>}>
       <p className="hint">Включая бонус выносливости +{toughness(c)} и надетую броню.</p>
       <div className="protection">{parts.map(k => <div className="split row" key={k}>{zones[k]} <b>{totals[k]}</b></div>)}</div>
     </Panel>
-    {editing && <Modal title="Кошелёк и броня" close={close}>
+    {editing==='wallet' && <Wallet c={c} save={save} close={close}/>}
+    {editing==='armour' && <Modal title="Очки брони" close={close}>
       <Form close={close} submit={data => {
         const armour = { ...c.armour }
         for (const k of parts) armour[k] = num(data, k)
-        save({ ...c, armour, gold: num(data, 'gold'), silver: num(data, 'silver'), copper: num(data, 'copper') })
+        save({...c,armour})
       }}>
-        {coins.map(k => <NumberField key={k} label={money[k]} name={k} value={c[k]} max={999999} />)}
         <h3>Дополнительная броня</h3><p className="hint">Бонус выносливости и надетая броня учитываются автоматически.</p>
         <div className="fields">{parts.map(k => <NumberField key={k} label={zones[k]} name={k} value={c.armour[k]} />)}</div>
       </Form>

@@ -1,10 +1,12 @@
-import { PlayerSheet, Personal } from './Player'
+import { useTabSwipe } from './tabSwipe'
+import { ClassicSheet } from './ClassicSheet'
+import { Personal, PlayerSheet } from './Player'
 import { Development } from './Development'
 import { TrendingUp } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Backpack, BookOpen, Library, Check, ChevronDown, CircleAlert, CloudCheck, CloudUpload,
   Dices, Download, Ellipsis, FileUp, LoaderCircle, LogOut, MapPin, Medal, NotebookPen,
-  Pencil, Plus, RefreshCw, ScrollText, Sparkles, Trash2, UserRound, UsersRound, X } from 'lucide-react'
+  Moon, Sun, Pencil, Plus, Printer, RefreshCw, ScrollText, Sparkles, Trash2, UserRound, UsersRound, X } from 'lucide-react'
 import { type Character, exportJSON, importJSON, MAX_FILE_BYTES } from './model'
 import { signIn, signOut } from './cloud'
 import { download } from './library'
@@ -42,6 +44,24 @@ function ageText(value: string) {
   return value + ' ' + (ending === 'one' ? 'год' : ending === 'few' ? 'года' : 'лет')
 }
 
+const sheetViewKey='wfrp4.sheetView'
+type SheetView='classic'|'main'
+
+function ThemeSwitch(){
+  const [light,setLight]=useState(document.documentElement.dataset.theme==='light')
+  const label=light?'Включить тёмную тему':'Включить светлую тему'
+  function toggle(){
+    const theme=light?'dark':'light'
+    document.documentElement.dataset.theme=theme
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content',light?'#131313':'#f6edd8')
+    setLight(!light)
+    try { localStorage.setItem('wfrp.theme',theme) } catch { /* Session only */ }
+  }
+  return <button className="theme-switch outline" title={label} aria-label={label} onClick={toggle}>
+    {light?<Moon/>:<Sun/>}
+  </button>
+}
+
 export function App() {
   const lib = useLibrary()
   const { current: c, owner, account, pending, busy, edition } = lib
@@ -67,6 +87,15 @@ export function App() {
   const [tab, setTab] = useState<Tab>('overview')
   const [toast, setToast] = useState('')
   const [localSheets, setLocal] = useState<Character[]>([])
+  const [sheetView,setSheetView]=useState<SheetView>(()=>{
+    try { return localStorage.getItem(sheetViewKey)==='main'?'main':'classic' }
+    catch { return 'classic' }
+  })
+  function chooseSheetView(view:SheetView){
+    setSheetView(view)
+    try { localStorage.setItem(sheetViewKey,view) }
+    catch { setToast('Вид листа изменён только до перезагрузки страницы.') }
+  }
   const [menu, setMenu] = useState(false)
   const actions = useRef<HTMLDivElement>(null)
   const hero = useRef<HTMLDivElement>(null)
@@ -78,6 +107,13 @@ export function App() {
     if (bottom && bottom < 0) window.scrollBy(0, bottom)
     setTab(id)
   }
+  const visibleTabs=tabs.filter(([id])=>edition===4||id!=='reference')
+  const swipe=useTabSwipe(step=>{
+    if(!c||menu||dialog||sheetPage) return
+    const index=visibleTabs.findIndex(([id])=>id===tab)
+    const next=visibleTabs[index+step]
+    if(index>=0&&next) navigate(next[0])
+  })
   function roll(check?: CheckRoll) { setCheck(check); show('roll') }
   function open(id: string) {
     lib.select(id)
@@ -153,6 +189,7 @@ export function App() {
           {pending.length ? failed.length ? <CircleAlert /> : <LoaderCircle className="spin" /> : <CloudCheck />}
           {status}
         </div>}
+        <ThemeSwitch/>
         {account ? <button className="outline login" aria-label="Личный кабинет" onClick={() => show('account')} title={account.email}>
           <UserRound /><span>{account.name || 'Кабинет'}</span><ChevronDown size={14} />
         </button> :
@@ -162,7 +199,7 @@ export function App() {
       </div>
     </header>
     {busy ? <div className="centered"><LoaderCircle className="spin" />Загрузка персонажей…</div> :
-      <main>
+      <main {...swipe}>
         {lib.warning && <div role="alert" className="notice">{lib.warning}
           {account && <button className="quiet" onClick={lib.reload} disabled={saving}><RefreshCw />Повторить</button>}</div>}
         {failed.map(({ sheet, error }) => <div key={sheet.id} role="alert" className="notice">
@@ -184,9 +221,10 @@ export function App() {
         </div> : sheetPage && c.fourth ? <div className="container sheet-page">
           <div className="sheet-tools">
             <button className="outline" onClick={leaveSheet}>← К персонажу</button>
+            {sheetView==='classic'&&<button className="quiet" onClick={()=>window.print()}><Printer/>Печать / PDF</button>}
             <button className="primary" onClick={()=>roll()}><Dices/>Бросить кости</button>
           </div>
-          <PlayerSheet key={c.id} {...props}/>
+          {sheetView==='classic' ? <ClassicSheet key={c.id} {...props}/> : <PlayerSheet key={c.id} {...props}/>}
         </div> : <>
           <div className="hero" ref={hero}>
             <div className="container hero-content">
@@ -210,13 +248,19 @@ export function App() {
                   <button onClick={() => show('new')}><Plus />Новый персонаж</button>
                   <button onClick={() => saveFile(c)}><Download />Экспорт JSON</button>
                   <button onClick={() => file.current?.click()}><FileUp />Импорт JSON</button>
+                  {c.fourth&&<div className="sheet-choice" role="group" aria-label="Вид листа">
+                    <span>Вид листа</span>
+                    {(['classic','main'] as const).map(view=><button key={view} aria-pressed={sheetView===view} onClick={()=>chooseSheetView(view)}>
+                      <Check size={18}/>{view==='classic'?'Классический':'Основной'}
+                    </button>)}
+                  </div>}
                   <button className="danger" disabled={pending.some(p => p.sheet.id === c.id)} onClick={() => show('delete')}><Trash2 />Удалить персонажа</button>
                 </div>}
               </div>
             </div>
           </div>
           <nav aria-label="Лист персонажа"><div className="container tabs">
-            {tabs.filter(([id]) => edition === 4 || id !== 'reference').map(([id, title, Icon]) => <button key={id} onClick={() => navigate(id)} aria-current={tab === id ? 'page' : undefined}>
+            {visibleTabs.map(([id, title, Icon]) => <button key={id} onClick={() => navigate(id)} aria-current={tab === id ? 'page' : undefined}>
               <Icon />{id === 'development' && edition === 2 ? 'Опыт' : title}
             </button>)}
           </div></nav>

@@ -1,3 +1,4 @@
+import { calculateLoad } from './load'
 import { z } from 'zod'
 import races from './data/races.json'
 import profiles from './data/4e/profiles.json'
@@ -85,10 +86,13 @@ const characterFields = z.strictObject({
     type: label.optional(), price: label.optional(), features: notes.optional(),
     category: z.enum(['other','armour','melee','ranged']).optional(),
     zones: z.array(location).optional(), ap: count.optional(), equipped: z.boolean().optional(),
+    capacity: amount.optional(), bagId: label.optional(), packedIn: label.optional(), fixedWeight:z.boolean().optional(),
     broken: z.boolean().optional(), wear: z.partialRecord(location, count).optional(),
     hand: label.optional(), skill: label.optional(), damage: label.optional(), reach: label.optional(),
   })).max(500),
   spells: z.array(z.strictObject({ name: label, casting: count, notes, magicKey: label.optional() })).max(500),
+  coinBag: label.optional(),
+  countCoinWeight: z.boolean().optional(),
   gold: amount,
   silver: amount,
   copper: amount,
@@ -148,7 +152,10 @@ export function createCharacter(name: string, race: string, career: string): Cha
   })
 }
 
+export function loadStatus(c:Character){ return calculateLoad(c,carryingCapacity(c)) }
+
 export function current(c: Character, key: Attribute): number {
+  if(c.fourth && key==='ag') return loadStatus(c).agility
   const { base, advances } = c.stats[key]!
   return base + advances
 }

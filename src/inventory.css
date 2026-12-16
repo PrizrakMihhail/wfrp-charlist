@@ -29,8 +29,6 @@
 .item-card dd {margin:4px 0 0;font-weight:700}
 .item-card h3 {margin-top:18px;color:var(--gold)}
 .item-card p { white-space:pre-wrap }
-.wear-check {display:flex;flex-direction:row;align-items:center;gap:8px;align-self:end;min-height:42px}
-.wear-check input {width:18px;height:18px;accent-color:#ba975b}
 .zone-state {grid-column:1/-1}
 .zone-state>div {display:flex;align-items:center;gap:10px;padding-block:4px;border-top:1px solid var(--rule)}
 .zone-state span {margin-right:auto}

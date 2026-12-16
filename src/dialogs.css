@@ -8,16 +8,34 @@ dialog::backdrop { background: #070606b8; backdrop-filter: blur(4px) }
 .modal-body { padding: clamp(16px, 4vw, 28px) }
 .modal-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--edge); padding-bottom: 15px }
 .modal-head h2::first-letter { text-transform: uppercase }
-.modal-head h2 { font-size: 29px }
+.modal-head h2 { font-size: clamp(24px, 5vw, 29px); min-width: 0 }
+.modal-head .icon { flex: none }
+dialog { overscroll-behavior: contain }
 .modal-body p { margin: 14px 0; overflow-wrap: anywhere }
 .modal-body p.hint, .hint, .history { color: var(--faint); font-size: 14px }
 form { display: grid; gap: 16px }
 form > * { min-width: 0 }
-form p.hint { margin: 0 }
+.modal-body form > p.hint { margin: 0 }
+.modal-body form > :is(h3,label:has(> input[type=checkbox])) + p.hint { margin-top: -8px }
 label { display: grid; gap: 6px; min-width: 0; color: #d7cebe; font-size: 14px; align-content: end }
-input:not([type="file"]), select, textarea {
+input:not([type="file"], [type="checkbox"], [type="radio"]), select, textarea {
   border-radius: 5px; background: #121214; color: var(--text); border: 1px solid #49433a; padding: 9px 10px;
   min-height: 42px; min-width: 0; width: 100%; font-size: 15px;
+}
+dialog label:has(> input[type=checkbox]) {
+  display: flex; align-items: center; align-self: end; gap: 10px;
+  min-height: 44px; padding: 8px 10px; line-height: 1.35;
+  border: 1px solid var(--edge); border-radius: 6px; cursor: pointer;
+  overflow-wrap: anywhere;
+}
+dialog label:has(> input[type=checkbox]:checked) {
+  background: color-mix(in srgb, var(--gold) 9%, transparent);
+  border-color: color-mix(in srgb, var(--gold) 55%, var(--edge));
+}
+dialog label:has(> input[type=checkbox]):hover { border-color: var(--gold) }
+dialog input[type=checkbox] {
+  flex: none; width: 18px; height: 18px; margin: 0; padding: 0;
+  accent-color: var(--gold); cursor: pointer;
 }
 input[type="number"] { appearance: textfield }
 input::-webkit-inner-spin-button { appearance: none }
@@ -55,12 +73,13 @@ textarea { min-height: 115px; resize: vertical }
   .fields:not(.three, .eight) { grid-template-columns: 1fr }
   .stat-edit, .stat-edit > div:first-child { font-size: 13px }
   .stat-edit > div { gap: 6px; grid-template-columns: 1fr 24% 24% }
-  .modal-head h2 { font-size: 25px }
+  .modal-head { margin-bottom: 16px; padding-bottom: 12px }
   .modal-body .button-row button, .empty .button-row button { width: 100% }
   .modal-body .split { flex-wrap: wrap }
   .modal-body .roster-item { gap: 10px }
   .roster-item .avatar { width: 43px }
-  .modal-body .form-actions button { padding: 0 12px; font-size: 13px }
-  .modal-body .form-actions { gap: 8px }
+  .modal-body .form-actions button { padding: 6px 10px; font-size: 14px; min-height: 44px }
+  .modal-body .form-actions { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px }
+  .form-actions button:nth-child(3), .form-actions button:only-child { grid-column: 1/-1 }
   input:not([type="file"]), textarea, select { font-size: 16px }
 }

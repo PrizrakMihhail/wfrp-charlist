@@ -11,3 +11,4 @@ import './editions.css'
 createRoot(document.getElementById('root')!).render(<App />)
 
 import './player.css'
+import './theme.css'

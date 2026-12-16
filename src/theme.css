@@ -1,0 +1,85 @@
+.header-content .theme-switch {width:38px;min-height:38px;flex:none;padding:0;color:var(--gold)}
+@media (min-width:721px) and (max-width:915px){
+  .header-content .theme-switch {margin-left:auto}
+  .header-content .login {margin-left:0}
+}
+@media (max-width:395px){.header-content .brand div {display:none}}
+@media (min-width:916px) and (max-width:1020px){.header-content {gap:10px}.header-content .login span {max-width:110px}}
+
+:root[data-theme=light] {
+  color-scheme:light;
+  --bg:#ede2ca;
+  --surface:#faf5e7;
+  --text:#302623;
+  --gold:#74342b;
+  --faint:#645444;
+  --edge:#b39d78;
+  --rule:#d4c5a7;
+  --wash:#ecdfc3;
+  --paper:#f6edd8;
+  --shadow:0 3px 9px #65441813;
+  accent-color:var(--gold);
+}
+[data-theme=light] body {min-height:100vh;background:radial-gradient(ellipse at top,#fffbee88,transparent 75%),linear-gradient(105deg,#e7d9bb,#efe6d2 52%,#e6d8bb)}
+[data-theme=light] body::after {opacity:.075;mix-blend-mode:multiply}
+[data-theme=light] ::selection {color:#fff9ed;background:#834437}
+[data-theme=light] :is(header,nav) {background:var(--paper);border-color:#98896e;box-shadow:var(--shadow)}
+[data-theme=light] .brand {color:var(--text)}
+[data-theme=light] .brand img {filter:brightness(.56) sepia(.35) saturate(1.45)}
+[data-theme=light] .status svg {color:#426142}
+[data-theme=light] :is(.hero,.empty) {
+  background-image:linear-gradient(90deg,#f3e7ccfa,#f3e7cce3 40%,#ebd7b563 86%),linear-gradient(0deg,#e3cfa9a6,transparent),url('/city.png');
+  background-blend-mode:normal,normal,luminosity;background-color:#dfc69b
+}
+[data-theme=light] .empty {background-image:linear-gradient(#f3ead4c9,#eddfc3f5),url('/city.png')}
+[data-theme=light] :is(.identity,h1) {text-shadow:none;color:var(--text)}
+[data-theme=light] .portrait {background:var(--paper);border-color:#916b3c;box-shadow:0 0 0 3px #fff5dc,0 0 0 4px #84633a,0 6px 16px #674d3438}
+[data-theme=light] :is(.portrait i,.diamond) {box-shadow:0 0 0 2px var(--paper)}
+[data-theme=light] :is(.subtitle,.meta svg,.panel-title h2,.tabs button[aria-current],.increase) {color:var(--gold)}
+[data-theme=light] :is(.meta,.tabs button,.pack-summary,.pack-summary b,article p,label,.progression p,.ancestry p,.codex .description span) {color:var(--text)}
+[data-theme=light] .tabs button[aria-current] {background:linear-gradient(transparent,#8e472512);font-weight:800}
+[data-theme=light] .tabs button[aria-current]::before,[data-theme=light] .tabs button[aria-current]::after {background:var(--gold);box-shadow:none}
+[data-theme=light] :is(.panel,dialog,.popup) {
+  background:linear-gradient(110deg,#f6ecd7,#fcf8ed 55%,#f7efdc);
+  border:1px solid #aa936b;box-shadow:inset 0 0 0 3px #fffaf080,inset 0 0 0 4px #b19d753b,var(--shadow);border-radius:5px
+}
+[data-theme=light] :is(.popup,dialog) {box-shadow:0 10px 36px #45301b42;color:var(--text);scrollbar-color:#ad9570 var(--paper)}
+[data-theme=light] dialog::backdrop {background:#32261770}
+[data-theme=light] dialog h2 {color:var(--gold)}
+[data-theme=light] .line {background:linear-gradient(90deg,#aa8250,#cbb996)}
+[data-theme=light] :is(.stat-grid,.edition-picker) {background:#fffcf3;border-color:var(--edge)}
+[data-theme=light] :is(.stat,.stat-labels) {background:transparent}
+[data-theme=light] .stat-labels span {color:var(--faint)}
+[data-theme=light] :is(.stat>.stat-head,.stat-labels span:first-child) {background:#eadcc0;color:#583323}
+[data-theme=light] :is(.stat>strong,.stat-labels span:last-child) {background:#f3e4ce;color:var(--gold);border-top-color:#a1784e}
+[data-theme=light] .bar {background-color:#e4d8c0}
+[data-theme=light] .bar:not(.smooth)::after {background-image:linear-gradient(to left,var(--surface) 2px,transparent 2px)}
+[data-theme=light] .fortune {--accent:#447859}
+[data-theme=light] .resolve {--accent:#3a6891}
+[data-theme=light] .advantage {--accent:#936318}
+[data-theme=light] :is(.corruption,.insanity) {--accent:#775794}
+[data-theme=light] :is(input:not([type=file],[type=checkbox],[type=radio]),textarea,select,.options button,.steps button,.outline,.name .icon) {
+  color:var(--text);background:#fffaf0;border-color:#ac926c
+}
+[data-theme=light] :is(input,textarea)::placeholder {color:#796c5b}
+[data-theme=light] :is(.options,.gear-filter,.edition-picker,.sheet-choice,.pack-row) button[aria-pressed=true] {
+  background:#ebd8b8;color:#702f23;border-color:#956a42;box-shadow:none
+}
+[data-theme=light] .pack-row.worn {background:linear-gradient(90deg,#e9d8b888,transparent);box-shadow:inset 2px 0 var(--gold)}
+[data-theme=light] button:hover:not(:disabled) {color:#762719}
+[data-theme=light] :is(.outline,.icon,.steps button,.popup button,.options button,.gear-filter button,.pack-summary,.magic-summary,.talent-summary):hover:not(:disabled) {
+  background:var(--wash);border-color:#946f45;color:#672b20
+}
+[data-theme=light] .primary {background:linear-gradient(#884435,#702d24);border-color:#61271e;color:#fff9ea;box-shadow:inset 0 0 0 2px #efce8e29,0 2px 5px #45231224}
+[data-theme=light] .primary:hover:not(:disabled) {background:#59231b;color:white}
+[data-theme=light] :is(.error,button.danger) {color:#9e291c}
+[data-theme=light] button.danger.solid {color:white}
+[data-theme=light] :is(.success,.xp-history .success) {color:#2f643d}
+[data-theme=light] :is(.toast,.notice) {background:#f6e5c4;color:#552d20;border-color:#936744}
+[data-theme=light] :is(.classic,.folio) button:hover:not(:disabled) {background:#74342b;color:white}
+@media(max-width:720px){
+  [data-theme=light] .hero {background-image:linear-gradient(90deg,#f3e7cce6,#f3e7ccbe),url('/city.png')}
+}
+@media print {
+  [data-theme=light]:root,[data-theme=light] body {background:white}
+}

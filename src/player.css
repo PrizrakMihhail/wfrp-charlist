@@ -6,9 +6,10 @@
 .gear-filter { display:flex; flex-wrap:wrap; gap:6px;padding:4px 0;margin-bottom:8px }
 .gear-filter button { border:1px solid var(--edge); padding:6px 10px; font-size:12px;border-radius:5px }
 .gear-filter button[aria-pressed=true] { border-color:#bf975c;color:#ffd691;background:#483720 }
-.coverage {border:1px solid var(--edge);display:grid;grid-template-columns:repeat(2,1fr);gap:10px;border-radius:6px}
-.coverage label { display:flex;flex-direction:row;align-items:center;gap:8px }
-.coverage input {width:17px;height:17px;accent-color:#c29755}
+.coverage {border:1px solid var(--edge);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:8px;border-radius:6px;margin:0;padding:10px}
+.coverage legend {padding:0 6px}
+.coverage label:has(> input[type=checkbox]) {align-self:stretch}
+.coverage .zone-state:empty {display:none}
 .folio { background:linear-gradient(100deg,#e6d6b7,#f6ebd4 45%,#eddfc3);color:#322619;padding:clamp(12px,2vw,24px);outline:1px solid #977445;outline-offset:-7px;border-radius:5px;font-size:14px;overflow-wrap:anywhere }
 .folio h2 {text-align:center;color:#422416;font-size:32px;margin:6px 0 16px}
 .folio h3 { background:#492c21;color:#f8eaca;text-align:center;padding:5px;margin:12px 0 6px;font:600 19px Alegreya,serif;letter-spacing:.03em }

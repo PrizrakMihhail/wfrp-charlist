@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { categories, groupSkill, parts, type Item, type Zone } from './gear'
 import { zones } from './library'
 import { field, num } from './ui'
-import type { Character } from './model'
+import { capacity,bagSpace } from './load'
+import { loadStatus,type Character } from './model'
 import items from './data/4e/items.json'
 
 export function gearFields(data:FormData):Partial<Item>{
@@ -16,7 +17,19 @@ export function gearFields(data:FormData):Partial<Item>{
   }
 }
 
-export function GearFields({item,c}:{item?:Item;c:Character}){
+export function BagSelect({c,id,exclude,label,onPack}:{onPack?:()=>void;c:Character;id?:string;exclude?:number;label:string}){
+  const {rows}=loadStatus(c)
+  const bags=c.items.map((t,i)=>({t,i})).filter(({t,i})=>i!==exclude&&bagSpace(t)>0)
+  if(!bags.length) return null
+  return <label>{label}<select name="bag" onChange={e=>{if(e.target.value) onPack?.()}} defaultValue={bags.find(({t})=>id&&t.bagId===id)?.i??''}>
+    <option value="">Вне контейнера</option>
+    {bags.map(({t,i})=><option key={i} value={i}>{t.name} · №{i+1} · {rows[i].used} / {rows[i].space}</option>)}
+  </select></label>
+}
+export function GearFields({item,c,index}:{item?:Item;c:Character;index?:number}){
+  const [equipped,setEquipped]=useState(!!item?.equipped)
+  const [bagReset,resetBag]=useState(0)
+  const [initialBag,setInitialBag]=useState(item?.packedIn)
   const [category,setCategory]=useState(item?.category??'other')
   const [type,setType]=useState(item?.type??'')
   const [skill,setSkill]=useState(item?.skill)
@@ -30,7 +43,10 @@ export function GearFields({item,c}:{item?:Item;c:Character}){
         <option value="whole">{category==='armour'?'По зонам':'Целое'}</option>
         <option value="broken">{category==='armour'?'Сломано':'Сломанное'}</option>
       </select></label>
-      <label className="wear-check"><input name="equipped" type="checkbox" defaultChecked={item?.equipped}/>Надето</label>
+      <label className="wear-check"><input name="equipped" type="checkbox" checked={equipped} onChange={e=>{
+        setEquipped(e.target.checked)
+        if(e.target.checked){setInitialBag(undefined);resetBag(n=>n+1)}
+      }}/>Надето</label>
     </div>
     <div className="fields">
       <label>Категория<select name="category" value={category} onChange={e=>{setCategory(e.target.value as typeof category);setSkill(undefined)}}>
@@ -67,6 +83,14 @@ export function GearFields({item,c}:{item?:Item;c:Character}){
       <label>Урон<input name="damage" maxLength={120} defaultValue={item?.damage}/></label>
       <label>Длина / дальность<input name="reach" maxLength={120} defaultValue={item?.reach}/></label>
     </div>}
+    {c.fourth&&<>
+      <div className="fields">
+        <label>Вместимость контейнера<input type="number" min={0} max={999999} name="capacity" defaultValue={item?capacity(item):0}/></label>
+        <BagSelect key={bagReset} c={c} id={initialBag} onPack={()=>setEquipped(false)} exclude={index} label="Положить в контейнер"/>
+      </div>
+      <label className="wear-check"><input type="checkbox" name="fixedWeight" defaultChecked={item?.fixedWeight}/>Использовать указанный вес без поправок</label>
+      <p className="hint">Вместимость 0 — обычная вещь. Помещение в контейнер снимает вещь. Излишек учитывается в нагрузке. Для ручного веса укажите итог за единицу.</p>
+    </>}
     <label>Особенности<textarea name="features" maxLength={20000} defaultValue={item?.features}/></label>
   </>
 }

@@ -156,10 +156,6 @@ export function App() {
   useEffect(() => {
     if (busy) { close(); setMenu(false); setTab('overview') }
   }, [busy])
-  const empty = !busy && !c && !lib.warning && !lib.drafts.length
-  useEffect(() => {
-    if (empty) show('new')
-  }, [empty, owner, edition])
   useEffect(() => {
     if (!toast) return
     const timer = setTimeout(() => setToast(''), 6500)

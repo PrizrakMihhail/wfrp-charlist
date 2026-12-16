@@ -2,7 +2,9 @@ import { useTabSwipe } from './tabSwipe'
 import { ClassicSheet } from './ClassicSheet'
 import { Personal, PlayerSheet } from './Player'
 import { Development } from './Development'
-import { TrendingUp } from 'lucide-react'
+import {Settings,type SheetView} from './Settings'
+import {ContentContext,contentKey,readContent} from './content'
+import { Settings as SettingsIcon, TrendingUp } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Backpack, BookOpen, Library, Check, ChevronDown, CircleAlert, CloudCheck, CloudUpload,
   Dices, Download, Ellipsis, FileUp, LoaderCircle, LogOut, MapPin, Medal, NotebookPen,
@@ -45,7 +47,7 @@ function ageText(value: string) {
 }
 
 const sheetViewKey='wfrp4.sheetView'
-type SheetView='classic'|'main'
+
 
 function ThemeSwitch(){
   const [light,setLight]=useState(document.documentElement.dataset.theme==='light')
@@ -66,10 +68,11 @@ export function App() {
   const lib = useLibrary()
   const { current: c, owner, account, pending, busy, edition } = lib
   useEffect(() => { document.title = 'WFRP ' + edition + 'e · Лист персонажа' }, [edition])
-  const [sheetPage,setSheetPage] = useState(location.hash==='#sheet')
+  const [page,setPage] = useState(location.hash)
+  const [content,setContent]=useState(readContent)
   useEffect(()=>{
     function route(){
-      setSheetPage(location.hash==='#sheet')
+      setPage(location.hash)
       show(undefined)
       window.scrollTo(0,0)
     }
@@ -77,9 +80,9 @@ export function App() {
     return ()=>window.removeEventListener('hashchange',route)
   },[])
   function leaveSheet(){
-    if(location.hash!=='#sheet') return
+    if(!['#sheet','#settings'].includes(location.hash)) return
     history.replaceState(history.state,'',location.pathname+location.search)
-    setSheetPage(false)
+    setPage('')
     window.scrollTo(0,0)
   }
   const [dialog, show] = useState<Dialog>()
@@ -109,7 +112,7 @@ export function App() {
   }
   const visibleTabs=tabs.filter(([id])=>edition===4||id!=='reference')
   const swipe=useTabSwipe(step=>{
-    if(!c||menu||dialog||sheetPage) return
+    if(!c||menu||dialog||page==='#sheet'||page==='#settings') return
     const index=visibleTabs.findIndex(([id])=>id===tab)
     const next=visibleTabs[index+step]
     if(index>=0&&next) navigate(next[0])
@@ -170,7 +173,7 @@ export function App() {
   const props = { c, roll, save: (sheet: Character) => lib.save(sheet) }
   const status = failed.length ? 'Ошибка сохранения' : pending.length ? 'Сохранение…' : owner ? 'В облаке' : 'Сохранено локально'
 
-  return <div className={'edition-' + edition}>
+  return <ContentContext.Provider value={content}><div className={'edition-' + edition}>
     <input type="file" hidden ref={file} accept=".json,application/json" onChange={e => {
       const first = e.target.files?.[0]
       e.target.value = ''
@@ -218,7 +221,13 @@ export function App() {
           <img src="./crest.svg" width="100" alt="" />
           <h1>Мои персонажи · {edition}e</h1>
           <div className="button-row">{create}{upload}</div>{copyLocal}
-        </div> : sheetPage && c.fourth ? <div className="container sheet-page">
+        </div> : page==='#settings' && c.fourth ?
+          <Settings key={c.id} {...props} close={leaveSheet} view={sheetView} apply={(view,options)=>{
+            chooseSheetView(view)
+            setContent(options)
+            try {localStorage.setItem(contentKey,JSON.stringify(options))}
+            catch {setToast('Фильтры изменены только до перезагрузки страницы.')}
+          }}/> : page==='#sheet' && c.fourth ? <div className="container sheet-page">
           <div className="sheet-tools">
             <button className="outline" onClick={leaveSheet}>← К персонажу</button>
             {sheetView==='classic'&&<button className="quiet" onClick={()=>window.print()}><Printer/>Печать / PDF</button>}
@@ -248,12 +257,7 @@ export function App() {
                   <button onClick={() => show('new')}><Plus />Новый персонаж</button>
                   <button onClick={() => saveFile(c)}><Download />Экспорт JSON</button>
                   <button onClick={() => file.current?.click()}><FileUp />Импорт JSON</button>
-                  {c.fourth&&<div className="sheet-choice" role="group" aria-label="Вид листа">
-                    <span>Вид листа</span>
-                    {(['classic','main'] as const).map(view=><button key={view} aria-pressed={sheetView===view} onClick={()=>chooseSheetView(view)}>
-                      <Check size={18}/>{view==='classic'?'Классический':'Основной'}
-                    </button>)}
-                  </div>}
+                  {c.fourth&&<button onClick={()=>{location.hash='settings'}}><SettingsIcon/>Настройки</button>}
                   <button className="danger" disabled={pending.some(p => p.sheet.id === c.id)} onClick={() => show('delete')}><Trash2 />Удалить персонажа</button>
                 </div>}
               </div>
@@ -315,5 +319,5 @@ export function App() {
         <button className="outline" onClick={() => attempt(signOut)}><LogOut />Выйти</button>
       </div>
     </Modal>}
-  </div>
+  </div></ContentContext.Provider>
 }

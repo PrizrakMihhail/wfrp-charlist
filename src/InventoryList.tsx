@@ -46,7 +46,7 @@ export function InventoryList({c,save,edit}:Pick<SheetProps,'c'|'save'> & {edit:
     catch(e){setError(e instanceof Error?e.message:'Не удалось сохранить изменение.')}
   }
   return <>
-    <p className="hint">Общая нагрузка · {load.total}{c.fourth&&' / '+load.limit+(c.countCoinWeight===false?' · Вес монет отключён':' · Вес монет '+load.money.net+' из '+load.coins+' (1 за 200)')}</p>
+    <p className="hint">Общая нагрузка · {load.total}{c.fourth&&' / '+load.limit+(c.countCoinWeight===false?' · Вес монет отключён':' · Вес монет '+load.money.net+' из '+load.coins+' (1 за '+load.rate+')')}</p>
     {load.warning&&<p className="error">{load.warning}</p>}
     {error&&<p role="alert" className="error">{error}</p>}
     {rows.map(({item:t,i})=>{

@@ -1,3 +1,4 @@
+import {useContent} from './content'
 import {useState} from 'react'
 import {Dices} from 'lucide-react'
 import {portion,startingSets} from './startingGear'
@@ -15,7 +16,7 @@ function Quantity({raw,id}:{raw:string;id:string}){
 }
 
 export function StartingGearFields({levelId}:{levelId:number}){
-  const sets=startingSets(levelId)
+  const sets=startingSets(levelId,useContent())
   return <section className="starting-gear">
     <h3>Стартовое имущество</h3>
     <p className="hint">{sets.length?'Вещи появятся в инвентаре. Случайные количества уже определены, их можно изменить.':'Для своей карьеры добавьте вещи в инвентаре после создания.'}</p>

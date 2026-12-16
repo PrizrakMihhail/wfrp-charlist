@@ -1,3 +1,4 @@
+import {allowed,useContent} from './content'
 import { catalogueType, catalogueTypes, fromBook } from './gear'
 import { MagicCard } from './MagicList'
 import { TalentCard } from './TalentList'
@@ -64,11 +65,15 @@ export function Reference({ c, save, kind, close }: Pick<SheetProps,'c'|'save'> 
   const [types,setTypes] = useState<string[]>([])
   const [limit, setLimit] = useState(30)
   const [message, setMessage] = useState('')
-  const pool = kind ? entries.filter(e => e.kind === kind) : entries
+  const content=useContent()
+  const pool=entries.filter(e=>(!kind||e.kind===kind)&&allowed(e,content)).map(e=>
+    !content.legacy&&e.source==='career-class'
+      ? {...e,detail:e.detail.replace(/[^,]+\(неактуально\),? */gi,' ')}
+      : e)
   const sources = new Set(pool.map(e => e.source))
   const normalize = (s: string) => s.toLowerCase().replaceAll('ё', 'е')
   const term = normalize(query.trim())
-  const itemTypes = [...new Set(items.map(catalogueType))].sort((a,b)=>a.localeCompare(b,'ru'))
+  const itemTypes = [...new Set(items.filter(t=>allowed(t,content)).map(catalogueType))].sort((a,b)=>a.localeCompare(b,'ru'))
   const groups=(row:typeof magic[number])=>row.source==='blessing'?row.group.split(', '):[row.group]
   const schools=[...new Set(magic.filter(t=>t.source===category).flatMap(groups))].sort((a,b)=>a.localeCompare(b,'ru'))
   const results = pool.filter(e => (!school || (e.source==='blessing'?e.magicGroup?.split(', ').includes(school):e.magicGroup===school)) && (!category || category === e.source) && (!types.length || types.includes(e.itemType??""))

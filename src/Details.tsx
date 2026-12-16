@@ -1,3 +1,4 @@
+import {transaction,type Balance,type Coin} from './wallet'
 import { assignBag, bagSpace, unpack } from './load'
 import { BagSelect, GearFields, gearFields } from './GearFields'
 import { MagicList, magicInfo, magicVariants, spellThreshold } from './MagicList'
@@ -5,7 +6,7 @@ import { TalentList } from './TalentList'
 import { InventoryList } from './InventoryList'
 import { gear, protection, toughness } from './gear'
 import { useState } from 'react'
-import { Backpack, Coins, Dices, NotebookPen, Plus, ScrollText, Search, Shield,
+import { Backpack, Coins, Delete, Dices, Minus, NotebookPen, Plus, ScrollText, Search, Shield,
   Sparkles, Medal, Trash2 } from 'lucide-react'
 import { statKeys, fourthKeys, recalc, skillTarget, type Skill, type Character, type Attribute } from './model'
 import { catalogue, zones } from './library'
@@ -206,35 +207,73 @@ export function Entries({ c, save, list }: SheetProps & { list: List }) {
 const money = { gold: 'Золотые кроны', silver: 'Серебряные шиллинги', copper: 'Медные пенни' }
 const coins = Object.keys(money) as (keyof typeof money)[]
 
-function Wallet({c,save,close}: Pick<SheetProps,'c'|'save'> & {close:()=>void}) {
-  const [subtract,setSubtract]=useState(false)
-  const [amounts,setAmounts]=useState({gold:'',silver:'',copper:''})
-  const balance=(k:keyof typeof money)=>c[k]+(subtract?-1:1)*Number(amounts[k])
+const denominations = {gold:'Кроны',silver:'Шиллинги',copper:'Пенни'}
+export function Wallet({c,save,close}: Pick<SheetProps,'c'|'save'> & {close:()=>void}) {
+  const [coin,selectCoin]=useState<Coin>('gold')
+  const [amount,setAmount]=useState('')
+  const [last,setLast]=useState<{before:Balance;label:string}>()
+  const [error,setError]=useState('')
+  const add=transaction(c,coin,'add',Number(amount))
+  const subtract=transaction(c,coin,'subtract',Number(amount))
+  const up=transaction(c,coin,'exchange')
+  const down=transaction(c,coin,'split')
+  function enter(value:string){
+    if(/^\d{0,6}$/.test(value)) setAmount(value.replace(/^0+(?=\d)/,''))
+  }
+  function commit(next:Character){
+    try { save(next);setError('');return true }
+    catch(e){setError(e instanceof Error?e.message:'Не удалось сохранить кошелёк.');return false}
+  }
+  function apply(change:ReturnType<typeof transaction>){
+    if(!change||change.error) return
+    if(commit({...c,...change.next})){
+      setLast({before:{gold:c.gold,silver:c.silver,copper:c.copper},label:change.label})
+      setAmount('')
+    }
+  }
   return <Modal title="Кошелёк" close={close}>
-    <Form close={close} submit={data=>{
-      for(const k of coins){
-        const value=balance(k)
-        if(value<0) throw new Error('Недостаточно монет. '+money[k]+' — в наличии '+c[k]+'.')
-        if(!Number.isInteger(value)||value>999999) throw new Error('Допустимый остаток от 0 до 999999 монет каждого вида.')
-      }
-      const items=[...c.items]
-      const wallet=c.fourth?{coinBag:assignBag(items,field(data,'bag')),countCoinWeight:data.has('countCoinWeight')}:{}
-      save({...c,items,...wallet,gold:balance('gold'),silver:balance('silver'),copper:balance('copper')})
-    }}>
-      <label>Операция<select value={subtract?'subtract':'add'} onChange={e=>setSubtract(e.target.value==='subtract')}>
-        <option value="add">Добавить</option><option value="subtract">Отнять</option>
-      </select></label>
-      {coins.map(k=><label key={k}>
-        <span className="split">{money[k]} <output>{c[k]} → {balance(k)}</output></span>
-        <input type="number" min={0} step={1} max={999999} inputMode="numeric" placeholder="0"
-          value={amounts[k]} onChange={e=>setAmounts({...amounts,[k]:e.target.value})}/>
-      </label>)}
-      {c.fourth&&<>
-        <label className="wear-check"><input type="checkbox" name="countCoinWeight" defaultChecked={c.countCoinWeight!==false}/>Учитывать вес монет</label>
-        <p className="hint">Каждые 200 монет любого достоинства дают 1 единицу нагрузки.</p>
-        <BagSelect c={c} id={c.coinBag} label="Хранить монеты в контейнере"/>
-      </>}
-    </Form>
+      <div className="wallet">
+        <div className="wallet-coins" role="group" aria-label="Валюта">
+          {coins.map(k=><button type="button" key={k} aria-pressed={coin===k} onClick={()=>{selectCoin(k);setAmount('')}}>
+            {denominations[k]}
+            <b>{c[k]}</b>
+          </button>)}
+        </div>
+        <label>
+          <span className="split">{money[coin]}<span>В наличии {c[coin]}</span></span>
+          <input type="text" inputMode="numeric" aria-label={'Количество · '+money[coin]} placeholder="0"
+            value={amount} onChange={e=>enter(e.target.value)} onFocus={e=>e.target.select()}/>
+        </label>
+        <div className="wallet-keys" role="group" aria-label="Цифровая клавиатура">
+          {['1','2','3','4','5','6','7','8','9','C','0','⌫'].map(key=>
+            <button type="button" key={key} aria-label={key==='C'?'Очистить сумму':key==='⌫'?'Удалить цифру':key}
+              onClick={()=>enter(key==='C'?'':key==='⌫'?amount.slice(0,-1):amount+key)}>
+              {key==='⌫'?<Delete/>:key}
+            </button>)}
+        </div>
+        <div className="wallet-operation" role="group" aria-label="Операции с монетами">
+          <button type="button" disabled={!add||!!add.error} onClick={()=>apply(add)}><Plus/>Добавить</button>
+          <button type="button" disabled={!subtract||!!subtract.error} onClick={()=>apply(subtract)}><Minus/>Отнять</button>
+          <button type="button" disabled={!up||!!up.error} onClick={()=>apply(up)}>
+            Обменять<small>{up?.label??'Высший номинал'}</small>
+          </button>
+          <button type="button" disabled={!down||!!down.error} onClick={()=>apply(down)}>
+            Разменять<small>{down?.label??'Низший номинал'}</small>
+          </button>
+        </div>
+        {add?.error&&<span className="hint">Добавление превысит лимит в 999999 монет.</span>}
+        {subtract?.error&&<span className="hint">Для списания этой суммы не хватает монет.</span>}
+        {c.fourth&&<BagSelect key={c.coinBag??'none'} c={c} id={c.coinBag} label="Хранить монеты в контейнере" onBag={value=>{
+          const items=[...c.items]
+          commit({...c,items,coinBag:assignBag(items,value)})
+        }}/>}
+        {error&&<span className="error" role="alert">{error}</span>}
+        <footer>
+          <span role="status">{last?last.label:'Изменения сохраняются сразу'}</span>
+          {last&&<button type="button" onClick={()=>{if(commit({...c,...last.before})) setLast(undefined)}}>Отменить</button>}
+          <button type="button" onClick={close}>Готово</button>
+        </footer>
+      </div>
   </Modal>
 }
 

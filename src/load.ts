@@ -1,5 +1,6 @@
 import type { Character } from './model'
 type Item=Character['items'][number]
+export const defaultCoinRate=200
 const round=(n:number)=>Number(n.toFixed(6))
 
 // Old catalogue entries have capacity in the feature line only.
@@ -39,7 +40,8 @@ export function calculateLoad(c:Character,limit:number){
   c.items.forEach((t,i)=>{
     if(!t.equipped&&t.packedIn) Object.assign(rows[i],pack(t.packedIn,rows[i].raw))
   })
-  const coins=c.fourth&&c.countCoinWeight!==false?Math.floor((c.gold+c.silver+c.copper)/200):0
+  const rate=c.coinsPerWeight??defaultCoinRate
+  const coins=c.fourth&&c.countCoinWeight!==false?Math.floor((c.gold+c.silver+c.copper)/rate):0
   const money=pack(c.coinBag,coins)
   const total=round(rows.reduce((sum,row)=>sum+row.net,money.net))
   const tier=!c.fourth||total<=limit?0:total<=2*limit?1:total<=3*limit?2:3
@@ -49,7 +51,7 @@ export function calculateLoad(c:Character,limit:number){
   const fatigue=Math.min(2,tier)
   const warning=tier?'Перегрузка · '+(tier===3?'движение невозможно':'скорость '+speed)+' · проворство '+agility+
     ' · походная усталость +'+fatigue+' в конце дня. При усталости по другим причинам добавьте ещё 1.':''
-  return {rows,coins,money,total,limit,tier,speed,agility,fatigue,warning}
+  return {rows,rate,coins,money,total,limit,tier,speed,agility,fatigue,warning}
 }
 
 // IDs stay with the container even when inventory order changes.

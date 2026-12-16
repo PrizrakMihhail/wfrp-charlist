@@ -29,6 +29,34 @@
 .item-card dd {margin:4px 0 0;font-weight:700}
 .item-card h3 {margin-top:18px;color:var(--gold)}
 .item-card p { white-space:pre-wrap }
+.wallet {display:grid;gap:12px;font-variant-numeric:tabular-nums}
+.wallet > div {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.wallet .wallet-operation {grid-template-columns:repeat(2,minmax(0,1fr))}
+.wallet button {
+  min-height:44px;border:1px solid var(--edge);border-radius:7px;
+  background:color-mix(in srgb,var(--text) 4%,transparent);touch-action:manipulation;
+}
+.wallet button[aria-pressed=true], .wallet button:active {
+  color:var(--gold);border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,transparent);
+}
+.wallet-coins button {flex-direction:column;gap:0;padding:5px 0;font-size:clamp(12px,3.6vw,14px)}
+.wallet-coins b {font-size:17px}
+.wallet-coins small {font-size:12px}
+.wallet .wallet-operation button:nth-child(-n+2) {color:var(--gold);border-color:var(--gold)}
+.wallet-operation button:nth-child(n+3) {flex-direction:column;gap:1px;padding:4px;font-size:14px}
+.wallet-operation small {font-size:12px;font-weight:500}
+.wallet footer {display:flex;align-items:center;gap:6px;border-top:1px solid var(--edge);padding-top:8px}
+.wallet footer span {flex:1;font-size:13px;color:var(--faint)}
+.wallet footer button {padding:0 10px;font-size:14px}
+.wallet footer button:last-child {color:var(--gold)}
+.wallet input[type=text] {font-size:24px;text-align:right;padding:5px 12px;font-weight:650}
+.wallet-keys button {font-size:20px;min-height:clamp(44px,6dvh,54px)}
+.wallet-keys button:is(:nth-child(10),:last-child) {color:var(--gold);background:transparent}
+@media(max-height:760px){
+  .modal-body:has(.wallet) {padding-block:12px}
+  .modal-body:has(.wallet) .modal-head {margin-bottom:10px;padding-bottom:8px}
+  .wallet {gap:8px}
+}
 .zone-state {grid-column:1/-1}
 .zone-state>div {display:flex;align-items:center;gap:10px;padding-block:4px;border-top:1px solid var(--rule)}
 .zone-state span {margin-right:auto}

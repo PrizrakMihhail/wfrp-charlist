@@ -1,3 +1,4 @@
+import {allowed,useContent} from './content'
 import { useState } from 'react'
 import { categories, groupSkill, parts, type Item, type Zone } from './gear'
 import { zones } from './library'
@@ -17,16 +18,17 @@ export function gearFields(data:FormData):Partial<Item>{
   }
 }
 
-export function BagSelect({c,id,exclude,label,onPack}:{onPack?:()=>void;c:Character;id?:string;exclude?:number;label:string}){
+export function BagSelect({c,id,exclude,label,onPack,onBag}:{onBag?:(value:string)=>void;onPack?:()=>void;c:Character;id?:string;exclude?:number;label:string}){
   const {rows}=loadStatus(c)
   const bags=c.items.map((t,i)=>({t,i})).filter(({t,i})=>i!==exclude&&bagSpace(t)>0)
   if(!bags.length) return null
-  return <label>{label}<select name="bag" onChange={e=>{if(e.target.value) onPack?.()}} defaultValue={bags.find(({t})=>id&&t.bagId===id)?.i??''}>
+  return <label>{label}<select name="bag" onChange={e=>{if(e.target.value) onPack?.();onBag?.(e.target.value)}} defaultValue={bags.find(({t})=>id&&t.bagId===id)?.i??''}>
     <option value="">Вне контейнера</option>
     {bags.map(({t,i})=><option key={i} value={i}>{t.name} · №{i+1} · {rows[i].used} / {rows[i].space}</option>)}
   </select></label>
 }
 export function GearFields({item,c,index}:{item?:Item;c:Character;index?:number}){
+  const content=useContent()
   const [equipped,setEquipped]=useState(!!item?.equipped)
   const [bagReset,resetBag]=useState(0)
   const [initialBag,setInitialBag]=useState(item?.packedIn)
@@ -53,7 +55,7 @@ export function GearFields({item,c,index}:{item?:Item;c:Character;index?:number}
         {Object.entries(categories).map(([v,n])=><option key={v} value={v}>{n}</option>)}
       </select></label>
       <label>Тип<input name="type" maxLength={120} list="gear-types" value={type} onChange={e=>setType(e.target.value)}/></label>
-      <datalist id="gear-types">{[...new Set(items.map(t=>t.group))].sort().map(t=><option key={t}>{t}</option>)}</datalist>
+      <datalist id="gear-types">{[...new Set(items.filter(t=>allowed(t,content)).map(t=>t.group))].sort().map(t=><option key={t}>{t}</option>)}</datalist>
       <label>Цена за единицу<input name="price" maxLength={120} defaultValue={item?.price} placeholder="Кроны, шиллинги, пенни"/></label>
       {category==='armour'&& <label>Класс брони<input type="number" name="ap" required min={0} max={999} value={ap} onChange={e=>setAp(e.target.value)}/></label>}
     </div>

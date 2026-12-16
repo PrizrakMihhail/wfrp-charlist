@@ -53,6 +53,19 @@ it('считает монеты и вместимость кошелька',()=>
   restored.countCoinWeight=true
   expect(loadStatus(restored).total).toBe(1)
 })
+it('сохраняет индивидуальную норму монет и считает только полные группы',()=>{
+  const c=example()
+  c.coinsPerWeight=100
+  c.gold=99
+  c.silver=100
+  const copy=importJSON(exportJSON(c))
+  expect(loadStatus(copy).coins).toBe(1)
+  copy.copper=1
+  expect(loadStatus(copy).coins).toBe(2)
+  copy.countCoinWeight=false
+  expect(loadStatus(copy).coins).toBe(0)
+  expect(()=>importJSON(exportJSON({...copy,coinsPerWeight:0}))).toThrow()
+})
 it('пересчитывает скорость и проверки без изменения исходных параметров',()=>{
   const c=example()
   const {limit}=loadStatus(c)

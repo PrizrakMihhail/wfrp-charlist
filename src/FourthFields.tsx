@@ -1,3 +1,4 @@
+import {allowed,useContent} from './content'
 import { useState } from 'react'
 import { Dices } from 'lucide-react'
 import { careerInfo, careerRoll } from './fourth'
@@ -8,12 +9,13 @@ import reference from './data/4e/reference.json'
 import { field, num } from './ui'
 
 export function CareerFields({ c, creating }: { c: Character; creating: boolean }) {
+  const content=useContent()
   const { career } = careerInfo(c.fourth!.levelId)
   const [id, setId] = useState(career?.id ?? 0)
   const [roll, setRoll] = useState<{ race: string; message: string; turn: number }>()
   function randomCareer() {
     const value = Math.floor(Math.random() * 100) + 1
-    const options = careerRoll(c.race, value)
+    const options = careerRoll(c.race, value).filter(job=>allowed(job,content))
     if (options.length === 1) setId(options[0].id)
     const result = options.length === 1 ? options[0].name
       : options.length ? 'Выберите вручную — ' + options.map(o => o.name).join(' или ')
@@ -25,7 +27,7 @@ export function CareerFields({ c, creating }: { c: Character; creating: boolean 
   return <>
     <label>Карьера<select value={id} onChange={e => { setId(+e.target.value); setRoll(undefined) }}>
       <option value="0">Своя или без карьеры</option>
-      {careers.map(job => <option value={job.id} key={job.id}>{job.name} · {job.group}</option>)}
+      {careers.filter(job=>job.id===career?.id||allowed(job,content)).map(job => <option value={job.id} key={job.id}>{job.name} · {job.group}</option>)}
     </select></label>
     {creating && <div className="career-roll">
       <button type="button" className="quiet" onClick={randomCareer}><Dices />Случайная карьера</button>

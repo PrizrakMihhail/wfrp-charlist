@@ -1,9 +1,4 @@
 .sheet-tools {flex-wrap:wrap}
-.sheet-choice {border-top:1px solid var(--edge);padding-block:6px}
-.sheet-choice>span {display:block;padding:4px 11px;color:var(--faint);font-size:12px}
-.popup .sheet-choice button {border:0;padding-block:8px}
-.sheet-choice button[aria-pressed=false] svg {visibility:hidden}
-.sheet-choice button[aria-pressed=true] {color:var(--gold);background:#bb935012}
 @media(max-width:500px){.sheet-tools .quiet {order:1;width:100%}}
 .classic {--ink:#302623;--line:#98896e;--accent:#74342b;color:var(--ink);font:500 clamp(12px,1vw,14px)/1.32 'Manrope Variable',sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .classic-page {background:linear-gradient(105deg,#ede2ca,#faf5e7 52%,#f0e6d2);padding:1.55em;border:3px double #907451;outline:1px solid #9a805d;outline-offset:-9px;box-shadow:0 6px 16px #0005}

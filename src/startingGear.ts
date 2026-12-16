@@ -1,3 +1,4 @@
+import {allowed,defaults} from './content'
 import levels from './data/4e/levels.json'
 import reference from './data/4e/reference.json'
 import items from './data/4e/items.json'
@@ -5,15 +6,19 @@ import {careerInfo,splitSkills} from './fourth'
 import {fromBook,type Item} from './gear'
 
 const classes=new Map(reference.filter(r=>r.source==='career-class').map(r=>[r.name,r.detail.split('Имущество — ')[1]]))
-const melee=items.filter(t=>t.source==='item-melee-weapon')
-const variants:Record<string,string[]>={
-  'Предмет (кисть, или резец, или писчее перо)':['Кисть','Резец','Писчее перо'],
-  'Религиозный символ (Райи - пшеничный сноп или спираль)':['Религиозный символ (Райи — пшеничный сноп)','Религиозный символ (Райи — спираль)'],
-  'Ряса (голубая, зеленая или бирюзовая)':['Ряса (голубая)','Ряса (зелёная)','Ряса (бирюзовая)'],
-  'Предмет (оружие ближнего боя на выбор)':melee.map(t=>t.name),
-  'Предмет (двуручное или основное оружие на выбор)':melee.filter(t=>['Двуручное','Основное'].includes(t.group)).map(t=>t.name),
+function gearOptions(content:typeof defaults){
+  const melee=items.filter(t=>t.source==='item-melee-weapon'&&allowed(t,content))
+  const variants:Record<string,string[]>={
+    'Предмет (кисть, или резец, или писчее перо)':['Кисть','Резец','Писчее перо'],
+    'Религиозный символ (Райи - пшеничный сноп или спираль)':['Религиозный символ (Райи — пшеничный сноп)','Религиозный символ (Райи — спираль)'],
+    'Ряса (голубая, зеленая или бирюзовая)':['Ряса (голубая)','Ряса (зелёная)','Ряса (бирюзовая)'],
+    'Предмет (оружие ближнего боя на выбор)':melee.map(t=>t.name),
+    'Предмет (двуручное или основное оружие на выбор)':melee.filter(t=>['Двуручное','Основное'].includes(t.group)).map(t=>t.name),
+  }
+  return variants
 }
-export function startingSets(levelId:number){
+export function startingSets(levelId:number,content=defaults){
+  const variants=gearOptions(content)
   const {career,level}=careerInfo(levelId)
   if(!career||!level) return []
   const first=level.tier===1?level:levels.find(t=>t.career===career.id&&t.tier===1)!
@@ -32,11 +37,10 @@ export function portion(raw:string){
   const count=match?.[1]??'1'
   return {name,count,dice:count.endsWith('d10')?parseInt(count):0}
 }
-const book=new Map(items.map(t=>[t.name,t]))
-function toItem(name:string,quantity:number):Item {
+function toItem(name:string,quantity:number,book:Map<string,typeof items[number]>):Item {
   const base=name.split(' (')[0]
   const source=book.get(name)??book.get('(2Р) '+name)??book.get(base)??book.get('(2Р) '+base)
-    ??items.find(t=>t.name.startsWith(name+' (')&&/ \(\d+ штук\)$/.test(t.name))
+    ??[...book.values()].find(t=>t.name.startsWith(name+' (')&&/ \(\d+ штук\)$/.test(t.name))
   if(!source) return {name,quantity,weight:0,notes:'Вес не указан',category:'other'}
   const item=fromBook(source)
   if(/ \(\d+ штук\)$/.test(source.name)&&name!==source.name){
@@ -45,9 +49,10 @@ function toItem(name:string,quantity:number):Item {
   }
   return {...item,name,quantity}
 }
-export function collectGear(levelId:number,data:FormData,gaps:string[]){
+export function collectGear(levelId:number,data:FormData,gaps:string[],content=defaults){
+  const book=new Map(items.filter(t=>allowed(t,content)).map(t=>[t.name,t]))
   const result:Item[]=[]
-  for(const set of startingSets(levelId)) for(const row of set.rows){
+  for(const set of startingSets(levelId,content)) for(const row of set.rows){
     const {key,options,label,custom}=row
     const choice=options.length===1?options[0]:String(data.get(key)??'')
     const detail=custom?String(data.get(key)??'').trim():''
@@ -63,7 +68,7 @@ export function collectGear(levelId:number,data:FormData,gaps:string[]){
     }
     if(!Number.isInteger(quantity)||quantity<Math.max(1,dice)||quantity>(dice?dice*10:999999))
       throw new Error('Проверьте количество · '+name)
-    result.push(toItem(custom?'Рабочие инструменты ('+detail+')':name,quantity))
+    result.push(toItem(custom?'Рабочие инструменты ('+detail+')':name,quantity,book))
   }
   return result
 }

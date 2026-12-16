@@ -1,3 +1,4 @@
+import {useContent,defaults} from './content'
 import { StartingGearFields } from './StartingGearFields'
 import { collectGear } from './startingGear'
 import { useState } from 'react'
@@ -33,7 +34,7 @@ function resolveName(name:string,key:string,data:FormData){
   return name.replace(custom,()=> '('+spec+')')
 }
 
-export function finishCreation(c:Character,data:FormData,missing?:string[]){
+export function finishCreation(c:Character,data:FormData,missing?:string[],content=defaults){
   const gaps:string[]=[]
   const people=peoples.find(t=>t.name===c.race)!
   const talents=talentSlots(people.talents).flatMap(({options},i)=>{
@@ -73,7 +74,7 @@ export function finishCreation(c:Character,data:FormData,missing?:string[]){
   }
   if(total>5) throw new Error('Доступно только пять шагов характеристик.')
   if(total<5) gaps.push('Распределено шагов характеристик — '+total+' из 5')
-  const items=collectGear(c.fourth!.levelId,data,gaps)
+  const items=collectGear(c.fourth!.levelId,data,gaps,content)
   if(!missing && gaps.length) throw new Error(gaps.join('. '))
   missing?.push(...gaps)
   const updated={...c,talents,skills,stats,items:[...c.items,...items]}
@@ -121,9 +122,10 @@ export function StartingChoices({c,save,close,cancel,back}:Props){
   const [levels,set]=useState<Record<number,number>>({})
   const count=(n:number)=>Object.values(levels).filter(v=>v===n).length
   const [pending,setPending]=useState<{sheet:Character;missing:string[]}>()
+  const content=useContent()
   function submit(data:FormData){
     const missing:string[]=[]
-    const sheet=finishCreation(c,data,missing)
+    const sheet=finishCreation(c,data,missing,content)
     if(missing.length) setPending({sheet,missing})
     else {save(sheet);close()}
   }

@@ -62,7 +62,7 @@
   color:var(--text);background:#fffaf0;border-color:#ac926c
 }
 [data-theme=light] :is(input,textarea)::placeholder {color:#796c5b}
-[data-theme=light] :is(.options,.gear-filter,.edition-picker,.sheet-choice,.pack-row) button[aria-pressed=true] {
+[data-theme=light] :is(.options,.gear-filter,.edition-picker,.pack-row) button[aria-pressed=true] {
   background:#ebd8b8;color:#702f23;border-color:#956a42;box-shadow:none
 }
 [data-theme=light] .pack-row.worn {background:linear-gradient(90deg,#e9d8b888,transparent);box-shadow:inset 2px 0 var(--gold)}

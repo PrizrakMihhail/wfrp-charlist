@@ -1,3 +1,4 @@
+import { StartingChoices } from './StartingChoices'
 import { useState } from 'react'
 import { Dices } from 'lucide-react'
 import { createCharacter, createFourth, fourthKeys, profileOf, recalc, health, resourceLimits, statKeys, type Character, type Edition } from './model'
@@ -12,6 +13,11 @@ type EditorProps = { c: Character; save: (c: Character) => void; close: () => vo
 
 export function Identity({ c, save, close, edition = 2 }: Omit<EditorProps, 'c'> & { c?: Character; edition?: Edition }) {
   const four = edition === 4
+  const wizard = four && !c
+  const [draft,setDraft]=useState<Character>()
+  const [second,setSecond]=useState(false)
+  const [confirming,confirm]=useState(false)
+  const cancel=()=>confirm(true)
   const species = four ? peoples : races
   const generate = four ? createFourth : createCharacter
   const statNames = four ? names4 : labels2
@@ -40,10 +46,14 @@ export function Identity({ c, save, close, edition = 2 }: Omit<EditorProps, 'c'>
       updated.fate = updated.fortune = num(form, 'fate')
       updated.movement = num(form, 'movement')
     }
-    save(recalc(updated, !c))
+    if(wizard){
+      setDraft(updated)
+      setSecond(true)
+    } else save(recalc(updated, !c))
   }
-  return <Modal title={c ? 'Профиль персонажа' : 'Новый персонаж'} close={close} wide>
-    <Form close={close} submit={submit} label={c ? 'Сохранить' : 'Создать персонажа'}>
+  return <><Modal title={c ? 'Профиль персонажа' : wizard ? (second?'Начальные улучшения · 2 из 2':'Новый персонаж · 1 из 2') : 'Новый персонаж'} close={second?cancel:close} wide>
+    <div hidden={second}>
+    <Form close={close} next={wizard} submit={submit} label={c ? 'Сохранить' : wizard?'Далее':'Создать персонажа'}>
       <div className="portraits">
         {Array.from({ length: 8 }, (_, i) =>
           <button key={i} type="button" aria-pressed={i === portrait} aria-label={'Портрет ' + (i + 1)}
@@ -81,10 +91,17 @@ export function Identity({ c, save, close, edition = 2 }: Omit<EditorProps, 'c'>
             <NumberField name="movement" label="Движение" value={profile.movement} />
           </div>
         </div>
-        {four ? <p className="hint">Дополнительные пункты уже распределены. Можно перераспределить {profileOf(profile.race)!.extra} между судьбой (от {profileOf(profile.race)!.fate}) и упорством (от {profileOf(profile.race)!.resilience}). Здоровье рассчитается при создании. Навыки и таланты выберите в листе.</p> : <p className="hint">Значения сгенерированы для выбранной расы. Их можно заменить своими. Навыки, таланты и первое повышение добавьте в листе.</p>}
+        {four ? <p className="hint">Дополнительные пункты уже распределены. Можно перераспределить {profileOf(profile.race)!.extra} между судьбой (от {profileOf(profile.race)!.fate}) и упорством (от {profileOf(profile.race)!.resilience}). Здоровье рассчитается при создании. На следующем шаге выберите навыки, таланты и улучшения характеристик.</p> : <p className="hint">Значения сгенерированы для выбранной расы. Их можно заменить своими. Навыки, таланты и первое повышение добавьте в листе.</p>}
       </>}
     </Form>
+    </div>
+    {draft && <div hidden={!second}><StartingChoices key={draft.race} c={draft} save={save} close={close} cancel={cancel} back={()=>setSecond(false)}/></div>}
   </Modal>
+  {confirming && <Modal title="Отменить создание персонажа?" close={()=>confirm(false)}>
+    <p>Все введённые данные и выбранные улучшения будут потеряны.</p>
+    <div className="form-actions"><button className="outline" onClick={()=>confirm(false)}>Продолжить создание</button>
+      <button className="danger solid" onClick={close}>Отменить создание</button></div>
+  </Modal>}</>
 }
 
 export function Characteristics({ c, save, close }: EditorProps) {

@@ -1,4 +1,5 @@
 import { GearFields, gearFields } from './GearFields'
+import { TalentList } from './TalentList'
 import { InventoryList } from './InventoryList'
 import { gear, protection, toughness } from './gear'
 import { useState } from 'react'
@@ -140,9 +141,10 @@ export function Entries({ c, save, list }: SheetProps & { list: List }) {
       {c.fourth && <button className="outline from-book" onClick={() => choose(true)}><ScrollText />Из справочника</button>}
       {list === 'items' && <p className="hint">Общая нагрузка · {c.items.reduce((sum, i) => sum + i.weight * i.quantity, 0).toLocaleString('ru-RU')}{c.fourth && ' / ' + carryingCapacity(c)}</p>}
       {list === 'spells' && !c.fourth && <p className="hint">Магия · {c.magic}</p>}
-      {list==='items' ? <InventoryList c={c} save={save} edit={setIndex}/> : c[list].map((entry, i) => <div key={i} className="entry">
+      {list==='items' ? <InventoryList c={c} save={save} edit={setIndex}/> :
+        list==='talents' ? <TalentList c={c} edit={setIndex}/> : c.spells.map((entry, i) => <div key={i} className="entry">
         <button className="description" onClick={() => setIndex(i)}>
-          <b>{entry.name}{'rank' in entry && entry.rank ? ' · ' + entry.rank : ''}{'trait' in entry && entry.trait && ' · Черта'}</b>
+          <b>{entry.name}</b>
           {'casting' in entry && (!c.fourth || entry.casting > 0) && <small>{c.fourth ? 'Порог' : 'Число сотворения'} · {entry.casting}</small>}
           {entry.notes && <span>{entry.notes}</span>}
         </button>
@@ -171,7 +173,7 @@ export function Entries({ c, save, list }: SheetProps & { list: List }) {
         </div>}
         {list === 'items' && <GearFields item={item} c={c}/>}
         {list === 'spells' && <NumberField name="casting" label="Число сотворения" value={c.spells[index]?.casting ?? 0} />}
-        <label>{list==='items'?'Заметки':'Описание и эффекты'}<textarea name="notes" maxLength={20000} defaultValue={selected?.notes} /></label>
+        <label>{list==='items'?'Заметки':list==='talents'?'Личные заметки и дополнительные эффекты':'Описание и эффекты'}<textarea name="notes" maxLength={20000} defaultValue={selected?.notes} /></label>
         {existing && <DropEntry name={single} remove={() => {
           save(recalc({ ...c, [list]: c[list].filter((_, i) => i !== index) }))
           close()

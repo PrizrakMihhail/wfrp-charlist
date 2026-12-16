@@ -1,0 +1,15 @@
+.talent-summary {display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left;padding:9px 8px;min-height:42px}
+.talent-summary b {margin-right:auto;overflow-wrap:anywhere;font-size:14px}
+.talent-summary small {color:var(--faint)}
+.talent-summary span {color:var(--gold);white-space:nowrap;min-width:44px;font-size:13px;font-variant-numeric:tabular-nums}
+.talent-summary:hover b {color:var(--gold)}
+.talent-card {line-height:1.55;overflow-wrap:anywhere}
+.talent-card p {margin:12px 0;white-space:pre-line}
+.talent-card h3 {border-top:1px solid var(--rule);padding-top:12px;color:var(--gold)}
+.talent-checks {background:#bb935012;padding:10px 12px;border-left:2px solid var(--gold);margin-block:14px;font-size:14px}
+.talent-checks p {margin:2px 0}
+.talent-card table {width:100%;border-collapse:collapse;font-size:14px}
+.talent-card :is(td,th) {border:1px solid var(--edge);text-align:left;padding:5px 8px}
+.talent-card th {background:#bb935012;color:var(--gold)}
+.codex .talent-preview {color:var(--gold);text-decoration:underline dotted;text-underline-offset:3px;text-align:left}
+@media(max-width:480px){.talent-summary{gap:7px;padding-inline:0}}

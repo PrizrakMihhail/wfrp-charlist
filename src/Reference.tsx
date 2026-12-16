@@ -1,4 +1,5 @@
 import { catalogueType, catalogueTypes, fromBook } from './gear'
+import { TalentCard } from './TalentList'
 import { Qualities, qualityText } from './Qualities'
 import { useState } from 'react'
 import { Library, Search, Plus, ExternalLink } from 'lucide-react'
@@ -55,6 +56,7 @@ const entries: Record4[] = [
 ]
 
 export function Reference({ c, save, kind, close }: Pick<SheetProps,'c'|'save'> & { kind?: Kind; close?: () => void }) {
+  const [preview,setPreview]=useState<Record4>()
   const [query, search] = useState('')
   const [category, select] = useState('')
   const [types,setTypes] = useState<string[]>([])
@@ -82,7 +84,7 @@ export function Reference({ c, save, kind, close }: Pick<SheetProps,'c'|'save'> 
     }
     else if (e.kind === 'spells') updated = { ...c, spells: [...c.spells, { name, notes, casting: e.casting ?? 0 }] }
     else if (e.kind === 'talents') updated = recalc({ ...c, talents: [...c.talents, {
-      name, notes, rank: 1, trait: e.source === 'creature-trait',
+      name, notes:e.source==='talent'?'':notes, rank: 1, trait: e.source === 'creature-trait',
     }] })
     else if (['condition','mutation','diseas','symptom','psychology'].includes(e.source)) {
       updated = { ...c, fourth: { ...c.fourth!, effects: [c.fourth!.effects, name].filter(Boolean).join(', ') } }
@@ -110,7 +112,7 @@ export function Reference({ c, save, kind, close }: Pick<SheetProps,'c'|'save'> 
     <p className="hint" role="status">{message || 'Найдено записей — ' + results.length + '. Источник — 4ed.wfrp.su.'}</p>
     {results.slice(0,limit).map(e => <div className="entry" key={e.source + e.id}>
       <div className="description">
-        <b>{e.name}</b>
+        {e.source==='talent'?<button className="talent-preview" aria-haspopup="dialog" onClick={()=>setPreview(e)}><b>{e.name}</b></button>:<b>{e.name}</b>}
         {e.source === 'career-table' ? <details><summary>Диапазоны бросков</summary>{e.detail}</details> : e.detail && <span>{e.kind==='items'?<Qualities text={e.detail}/>:e.detail}</span>}
         <small>{e.itemType ?? headings[e.source]} · {e.book}</small>
       </div>
@@ -119,6 +121,7 @@ export function Reference({ c, save, kind, close }: Pick<SheetProps,'c'|'save'> 
       <a className="icon" href={'https://4ed.wfrp.su/' + e.source + '/view/' + e.id} aria-label={'Источник · ' + e.name}
         title="Открыть на 4ed.wfrp.su" target="_blank" rel="noopener noreferrer"><ExternalLink size={16} /></a>
     </div>)}
+    {preview&&<TalentCard entry={{name:preview.name,notes:''}} fourth preview close={()=>setPreview(undefined)}/>}
     {limit < results.length && <button className="outline" onClick={() => setLimit(limit + 30)}>Показать ещё</button>}
   </div>
 }

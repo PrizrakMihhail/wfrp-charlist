@@ -11,6 +11,7 @@ export default defineConfig({
         manualChunks: {
           supabase: ['@supabase/supabase-js'],
           react: ['react', 'react-dom'],
+          talents: ['./src/data/4e/talent-rules.json','./src/data/4e/talents.json'],
           careers: ['./src/data/4e/levels.json', './src/data/4e/peoples.json', './src/data/4e/tables.json'],
           reference: ['./src/data/4e/items.json', './src/data/4e/magic.json', './src/data/4e/reference.json'],
         },

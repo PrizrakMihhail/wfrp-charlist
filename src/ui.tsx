@@ -37,8 +37,9 @@ export function Modal({ title, children, close, wide = false }: {
     node.showModal()
     return () => node.close()
   }, [])
+  useEffect(()=>{ if(ref.current) ref.current.scrollTop=0 },[title])
   return <dialog ref={ref} aria-label={title} className={wide ? 'wide' : ''}
-    onCancel={close} onClick={e => { if (e.target === e.currentTarget) close() }}>
+    onCancel={e=>{e.preventDefault();close()}} onClick={e => { if (e.target === e.currentTarget) close() }}>
     <div className="modal-body">
       <div className="modal-head"><h2>{title}</h2><button className="icon" aria-label="Закрыть" onClick={close}><X /></button></div>
       {children}
@@ -46,7 +47,8 @@ export function Modal({ title, children, close, wide = false }: {
   </dialog>
 }
 
-export function Form({ children, close, submit, label = 'Сохранить', danger = false }: {
+export function Form({ children, close, submit, label = 'Сохранить', danger = false, next, back, cancel }: {
+  next?: boolean; back?: () => void; cancel?: () => void
   children: ReactNode; close: () => void; submit: (data: FormData) => void | Promise<void>; label?: string; danger?: boolean
 }) {
   const [busy, setBusy] = useState(false)
@@ -54,10 +56,12 @@ export function Form({ children, close, submit, label = 'Сохранить', da
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (busy) return
+    setError('')
     setBusy(true)
     try {
       await submit(new FormData(e.currentTarget))
-      close()
+      if(next) setBusy(false)
+      else close()
     } catch (e) {
       setError(e instanceof Error && e.name === 'Error' ? e.message : 'Не удалось сохранить изменения. Проверьте значения полей.')
       setBusy(false)
@@ -67,7 +71,8 @@ export function Form({ children, close, submit, label = 'Сохранить', da
     {children}
     {error && <p className="error" role="alert">{error}</p>}
     <div className="form-actions">
-      <button type="button" className="outline" onClick={close} disabled={busy}>Отмена</button>
+      <button type="button" className="outline" onClick={cancel ?? close} disabled={busy}>Отмена</button>
+      {back && <button type="button" className="outline" disabled={busy} onClick={()=>{setError('');back()}}>Назад</button>}
       <button className={danger ? 'danger solid' : 'primary'} disabled={busy}>{busy ? 'Сохранение…' : label}</button>
     </div>
   </form>

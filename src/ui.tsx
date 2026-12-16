@@ -47,15 +47,15 @@ export function Modal({ title, children, close, wide = false }: {
   </dialog>
 }
 
-export function Form({ children, close, submit, label = 'Сохранить', danger = false, next, back, cancel }: {
-  next?: boolean; back?: () => void; cancel?: () => void
+export function Form({ children, close, submit, label = 'Сохранить', danger = false, disabled = false, next, back, cancel }: {
+  disabled?: boolean; next?: boolean; back?: () => void; cancel?: () => void
   children: ReactNode; close: () => void; submit: (data: FormData) => void | Promise<void>; label?: string; danger?: boolean
 }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    if (busy) return
+    if (busy || disabled) return
     setError('')
     setBusy(true)
     try {
@@ -73,7 +73,7 @@ export function Form({ children, close, submit, label = 'Сохранить', da
     <div className="form-actions">
       <button type="button" className="outline" onClick={cancel ?? close} disabled={busy}>Отмена</button>
       {back && <button type="button" className="outline" disabled={busy} onClick={()=>{setError('');back()}}>Назад</button>}
-      <button className={danger ? 'danger solid' : 'primary'} disabled={busy}>{busy ? 'Сохранение…' : label}</button>
+      <button className={danger ? 'danger solid' : 'primary'} disabled={busy||disabled}>{busy ? 'Сохранение…' : label}</button>
     </div>
   </form>
 }

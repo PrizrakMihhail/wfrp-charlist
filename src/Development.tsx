@@ -1,5 +1,7 @@
+import {CareerPanel} from './CareerPanel'
 import { Ambitions } from './AmbitionPanel'
-import { useState } from 'react'
+import { useId, useMemo, useState } from 'react'
+import { progress, changePrice } from './career'
 import { Award, BookOpen, Plus, TrendingUp } from 'lucide-react'
 import { type Character } from './model'
 import { careerInfo } from './fourth'
@@ -18,7 +20,7 @@ function LogForm({c,save,index,close}:Props & {index:number;close:()=>void}) {
   const title = old ? 'Изменить запись' : expense ? 'Записать расход' : 'Добавить опыт'
   return <Modal title={title} close={close}>
     <Form close={close} label={old ? 'Сохранить' : title} submit={form=>{
-      const entry:Entry = { kind:old?.kind ?? (expense?'expense':'income'), title:old?.title ?? (expense?'Расход опыта':'Получение опыта'),
+      const entry:Entry = { transition:old?.transition, kind:old?.kind ?? (expense?'expense':'income'), title:old?.title ?? (expense?'Расход опыта':'Получение опыта'),
         date:field(form,'date'), amount:fixed ? old.amount : num(form,'amount'), comment:field(form,'comment') }
       save(record(c,entry,index))
     }}>
@@ -32,8 +34,32 @@ function LogForm({c,save,index,close}:Props & {index:number;close:()=>void}) {
   </Modal>
 }
 
+function CareerHint({c}:{c:Character}) {
+  const state=useMemo(()=>progress(c),[c])
+  const [visible,show]=useState(false)
+  const id=useId()
+  if(!state.complete||!state.level||!state.career) return null
+  const next=state.level.tier+1
+  if(!state.ranks.some(l=>l.tier===next)) return null
+  const cost=changePrice(state,'next',state.career.group).total
+  const missing=cost-(c.xp-c.spentXP)
+  return <div className="career-hint" onMouseLeave={()=>show(false)}>
+    <button type="button" aria-describedby={id} onMouseEnter={()=>show(true)}
+      onFocus={()=>show(true)} onBlur={()=>show(false)} onClick={e=>{e.currentTarget.focus();show(true)}}
+      onKeyDown={e=>{if(e.key==='Escape') show(false)}}>
+      <TrendingUp/>Ступень завершена
+    </button>
+    <div role="tooltip" id={id} hidden={!visible}>
+      Все требования текущей ступени карьеры «{state.career.name}» выполнены.
+      Можно перейти на {next}-ю ступень за {cost} опыта в разделе «Прокачка».
+      {missing>0&&' Для перехода не хватает '+missing+' опыта.'}
+    </div>
+  </div>
+}
+
 export function Experience({c,save,open}:Props & {open?:()=>void}) {
   const [index, edit] = useState<number>()
+  const [training,setTraining]=useState(false)
   const rows = journal(c)
   return <>
     <Panel title="Опыт" icon={Award} className="xp" action={<button className="quiet" onClick={()=>edit(-1)}><Plus/>Добавить опыт</button>}>
@@ -41,19 +67,24 @@ export function Experience({c,save,open}:Props & {open?:()=>void}) {
         {[[c.xp-c.spentXP,'Свободно'],[c.spentXP,'Потрачено'],[c.xp,'Всего']].map(([value,label])=>
           <div key={label}><strong>{value.toLocaleString('ru-RU')}</strong><span>{label}</span></div>)}
       </div>
-      {open && <button className="quiet xp-link" onClick={open}><BookOpen/>{c.fourth?'Прокачка и журнал':'Журнал опыта'}</button>}
+      {open&&c.fourth&&<CareerHint c={c}/>}
+      <div className="xp-actions">
+        {c.fourth&&<button className="primary" onClick={()=>setTraining(true)}><TrendingUp/>Прокачка</button>}
+        {open&&<button className="quiet" onClick={open}><BookOpen/>{c.fourth?'Карьера и журнал':'Журнал опыта'}</button>}
+      </div>
     </Panel>
+    {training&&<Training c={c} save={save} close={()=>setTraining(false)}/>}
     {!open && c.fourth && <Ambitions c={c} save={save}/>}
     {!open && <Panel title="Журнал опыта" icon={BookOpen} className="xp-history"
       action={<button className="quiet" onClick={()=>edit(-2)}>Записать расход</button>}>
-      {!rows.length && <p className="hint">Здесь будут начисления, расходы и бонусы мастера.</p>}
+      {!rows.length && <p className="hint">Здесь будут начисления, расходы и бесплатные повышения.</p>}
       {rows.map((entry,i)=>({entry,i})).reverse().sort((a,b)=>b.entry.date.localeCompare(a.entry.date)).map(({entry:e,i})=>
         <div className="entry" key={i}>
           <button className="description" onClick={()=>edit(i)}>
             <b>{e.title}</b><small>{e.date.split('-').reverse().join('.')}</small>
             {e.comment && <span>{e.comment}</span>}
           </button>
-          <strong className={e.kind==='income'?'success':''}>{e.kind==='bonus'?'Бонус':(e.kind==='income'?'+':'−')+e.amount}</strong>
+          <strong className={e.kind==='income'?'success':''}>{e.kind==='bonus'?'Бесплатно':(e.kind==='income'?'+':'−')+e.amount}</strong>
           <Edit what={'запись от '+e.date} onClick={()=>edit(i)} />
         </div>)}
     </Panel>}
@@ -61,32 +92,33 @@ export function Experience({c,save,open}:Props & {open?:()=>void}) {
   </>
 }
 
-function Training({ c, save }:Props) {
-  const [mode,setMode] = useState<Mode>('career')
-  const [kind,setKind] = useState<Kind>('stat')
-  const [name,select] = useState('')
+export function Training({c,save,close,initial}:Props & {close:()=>void;initial?:{kind:Kind;name:string}}) {
+  const [gratis,setGratis]=useState(false)
+  const [mode,setMode] = useState<Mode>(c.fourth?.levelId?'career':'outside')
+  const [kind,setKind] = useState<Kind>(initial?.kind??'stat')
+  const [name,select] = useState(initial?.name??'')
   const [steps,setSteps] = useState('1')
   const [message,setMessage] = useState('')
   const { level } = careerInfo(c.fourth!.levelId)
-  const options = choices(c,kind).filter(x=>mode==='bonus'||(mode==='career' ? x.career : !x.career))
+  const options = choices(c,kind).filter(x=>mode==='career' ? x.career : !x.career)
   const item = options.find(x=>x.name===name) ?? options[0]
   const count = +steps
-  const blocked = mode==='outside' && kind==='talent'
-  const cost = !blocked && item && count>0 && count<=999 ? price(kind,item.level,count,mode) : 0
+  const blocked = !gratis && mode==='outside' && kind==='talent'
+  const cost = !blocked && item && count>0 && count<=999 ? price(kind,item.level,count,gratis?'bonus':mode) : 0
   const free = c.xp-c.spentXP
   const maxed = item?.max!==undefined && item.level+count>item.max
   const special = item && canSpecialize(kind,item)
   function reset() { select('');setSteps('1');setMessage('') }
-  return <Panel title="Прокачка" icon={TrendingUp} className="training">
-    <p className="hint">{level ? c.career+' · '+level.tier+'. '+level.name : 'Для карьерных повышений выберите ступень в профиле.'}</p>
-    <div className="options">{(Object.keys(modes) as Mode[]).map(m=>
+  return <Modal title="Прокачка" close={close} wide><div className="training">
+    <p className="hint">{level ? c.career+' · '+level.tier+'. '+level.name : 'Для карьерных повышений выберите ступень в карьерном пути.'}</p>
+    <div className="options">{(Object.keys(modes) as Mode[]).filter(m=>m!=='bonus').map(m=>
       <button key={m} aria-pressed={mode===m} onClick={()=>{setMode(m);reset()}}>{modes[m]}</button>)}</div>
     <div className="options">{(Object.keys(kinds) as Kind[]).map(k=>
       <button key={k} aria-pressed={kind===k} onClick={()=>{setKind(k);reset()}}>{kinds[k]}</button>)}</div>
-    <p className="hint">{blocked?'Для таланта вне карьеры пройдите особое обучение или выберите бонус мастера.':
+    <label><input type="checkbox" checked={gratis} onChange={e=>{setGratis(e.target.checked);setMessage('')}}/>Бесплатно</label>
+    <p className="hint">{gratis?'Опыт не спишется. Причину можно указать в комментарии.':blocked?'Для таланта вне карьеры выберите обучение или отметьте «Бесплатно».':
       mode==='outside'?'С разрешения мастера. Стоимость удвоена.':
       mode==='training'?'После успешного обучения с наставником. Стоимость обычная. Оплату наставнику и неудачные попытки учитывайте отдельно.':
-      mode==='bonus'?'Бесплатное повышение по решению мастера.':
       kind==='talent'?'Таланты текущей ступени.':'Доступно на текущей и предыдущих ступенях.'}</p>
     {!blocked && (item ? <form key={mode+kind+item.name} onSubmit={event=>{
       event.preventDefault()
@@ -94,7 +126,7 @@ function Training({ c, save }:Props) {
       try {
         const specialization = field(data,'special')
         const target = specialization ? item.name.split(' (')[0]+' ('+specialization+')' : item.name
-        const updated = advance(c,kind,item,count,mode,field(data,'comment'),target)
+        const updated = advance(c,kind,item,count,gratis?'bonus':mode,field(data,'comment'),target)
         save(updated)
         const note = event.currentTarget.elements.namedItem('comment') as HTMLTextAreaElement
         note.value = ''
@@ -112,17 +144,20 @@ function Training({ c, save }:Props) {
         <div className="advance-cost">Повышения {item.level} → {item.level+count}<strong>{cost} опыта</strong></div>
       </div>
       <Comment/>
-      {maxed && <p className="hint">Максимум таланта — {item.max}.{mode==='bonus'?' Бонус мастера превысит предел.':''}</p>}
+      {maxed && <p className="hint">Максимум таланта — {item.max}.{gratis?' Бесплатное повышение превысит предел.':''}</p>}
       <p className={cost>free?'error':'hint'}>{cost>free?'Не хватает опыта — '+(cost-free):'Останется свободного опыта — '+(free-cost)}</p>
-      <button className="primary full" disabled={cost>free || (maxed && mode!=='bonus')}>{mode==='bonus'?'Применить бонус':'Повысить за '+cost+' опыта'}</button>
+      <button className="primary full" disabled={cost>free || (maxed && !gratis)}>{gratis?'Повысить бесплатно':'Повысить за '+cost+' опыта'}</button>
     </form> : <p>Нет доступных повышений в этой категории.</p>)}
     {message && <p role="status">{message}</p>}
-  </Panel>
+    <button className="outline full" onClick={close}>Готово</button>
+  </div></Modal>
 }
 
 export function Development(props:Props) {
+  const [initial,setInitial]=useState<{kind:Kind;name:string}>()
   return <div className="development">
-    {props.c.fourth && <Training {...props}/>}
+    {props.c.fourth && <CareerPanel {...props} train={(kind,name)=>setInitial({kind,name})}/>}
+    {initial&&<Training {...props} initial={initial} close={()=>setInitial(undefined)}/>}
     <div className="stack"><Experience {...props}/></div>
   </div>
 }

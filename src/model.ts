@@ -78,6 +78,7 @@ const characterFields = z.strictObject({
   xpLog: z.array(z.strictObject({
     kind: z.enum(['income','expense','advance','bonus']),
     date: z.iso.date(), amount, comment: notes, title: label.max(500),
+    transition: z.strictObject({from:count,to:count}).optional(),
   })).optional(),
   skills: z.array(skillSchema).max(500),
   talents: z.array(z.strictObject({ name: label, notes, rank: count.optional(), trait: z.boolean().optional() })).max(500),

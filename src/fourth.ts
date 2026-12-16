@@ -29,8 +29,18 @@ export function careerInfo(id: number) {
 export function careerSkills(c: Character) {
   const { level } = careerInfo(c.fourth?.levelId ?? 0)
   if (!level) return []
-  return levels.filter(l => l.career === level.career && l.tier <= level.tier)
-    .flatMap(l => splitSkills(l.skills))
+  // Alternative ranks are mutually exclusive. Prefer the branch actually taken.
+  const path = new Map<number,typeof level>()
+  const options = levels.filter(l=>l.career===level.career && l.tier<=level.tier)
+  for(const l of options) if(!path.has(l.tier)||l.book==='Книга правил') path.set(l.tier,l)
+  for(const entry of c.xpLog??[]) if(entry.transition){
+    for(const id of [entry.transition.from,entry.transition.to]){
+      const chosen=options.find(l=>l.id===id)
+      if(chosen) path.set(chosen.tier,chosen)
+    }
+  }
+  path.set(level.tier,level)
+  return [...path.values()].flatMap(l=>splitSkills(l.skills))
 }
 
 export function exampleFourth() {

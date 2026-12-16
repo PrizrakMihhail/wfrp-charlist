@@ -36,7 +36,7 @@ export function record(c: Character, entry: Entry, index = -1): Character {
 
 export type Kind = 'stat' | 'skill' | 'talent'
 export type Mode = 'career' | 'outside' | 'training' | 'bonus'
-export const modes = { career:'По карьере', outside:'Вне карьеры', training:'Обучение', bonus:'Бонус мастера' }
+export const modes = { career:'По карьере', outside:'Вне карьеры', training:'Обучение', bonus:'Бесплатно' }
 export const kinds = { stat:'Характеристики', skill:'Навыки', talent:'Таланты' }
 export type Choice = { name:string; level:number; career:boolean; key?:Attribute; skill?:Skill; max?:number }
 const rates = {
@@ -76,8 +76,16 @@ export function choices(c:Character, kind:Kind):Choice[] {
     key, name:names4[key][1], level:c.stats[key]!.advances,
     career:!!career?.advances[key] && career.advances[key] <= level!.tier,
   }))
-  const job = kind === 'skill' ? careerSkills(c) : splitSkills(level?.talents ?? '')
+  const slots = kind === 'skill' ? careerSkills(c) : splitSkills(level?.talents ?? '')
   const existing = kind === 'skill' ? c.skills : c.talents.filter(t=>!t.trait)
+  const job=slots.flatMap(slot=>{
+    const parts=slot.match(/^(.+) \((.+ или .+)\)$/)
+    if(!parts) return [slot]
+    const options=parts[2].split(/, | или /).map(s=>parts[1]+' ('+s+')')
+    // A specialisation learned before entering the career can fill this slot.
+    const taken=options.find(option=>existing.some(s=>norm(s.name)===norm(option)&&('level' in s?s.level>0:true)))
+    return taken?[taken]:options
+  })
   const all = [...existing.map(s=>s.name), ...job, ...(kind === 'skill' ? catalogue4 : talents).map(t=>t.name)]
   const seen = new Set<string>()
   const rows:Choice[] = []
@@ -85,7 +93,7 @@ export function choices(c:Character, kind:Kind):Choice[] {
     if (!name || seen.has(norm(name))) continue
     seen.add(norm(name))
     const allowed = job.some(s => norm(s) === norm(name) ||
-      (base(s) === base(name) && /\((люб|на выбор)/i.test(s)))
+      (base(s) === base(name) && name.includes(' (') && /\((люб|на выбор)/i.test(s)))
     if (kind === 'skill') {
       const known = c.skills.find(s=>norm(s.name)===norm(name))
       const template = catalogue4.find(s=>base(s.name)===base(name))

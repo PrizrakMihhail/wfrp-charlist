@@ -40,7 +40,7 @@ export function Settings({c,save,view,apply,close}:Props){
       <div className="sheet-previews" role="group" aria-label="Вид листа">
         {(['classic','main'] as const).map(v=><div key={v}>
           <Preview c={c} view={v}/>
-          <button type="button" aria-pressed={sheet===v} onClick={()=>setSheet(v)}>
+          <button className="preview-choice" type="button" aria-pressed={sheet===v} onClick={()=>setSheet(v)}>
             {v==='classic'?'Классический':'Основной'}
           </button>
         </div>)}

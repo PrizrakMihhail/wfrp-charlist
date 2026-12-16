@@ -1,3 +1,4 @@
+import { Ambitions } from './AmbitionPanel'
 import { useState } from 'react'
 import { Award, BookOpen, Plus, TrendingUp } from 'lucide-react'
 import { type Character } from './model'
@@ -42,6 +43,7 @@ export function Experience({c,save,open}:Props & {open?:()=>void}) {
       </div>
       {open && <button className="quiet xp-link" onClick={open}><BookOpen/>{c.fourth?'Прокачка и журнал':'Журнал опыта'}</button>}
     </Panel>
+    {!open && c.fourth && <Ambitions c={c} save={save}/>}
     {!open && <Panel title="Журнал опыта" icon={BookOpen} className="xp-history"
       action={<button className="quiet" onClick={()=>edit(-2)}>Записать расход</button>}>
       {!rows.length && <p className="hint">Здесь будут начисления, расходы и бонусы мастера.</p>}

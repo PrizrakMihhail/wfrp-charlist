@@ -1,0 +1,9 @@
+.ambitions section+section {margin-top:14px}
+.ambitions h3 {color:var(--gold);margin-bottom:5px}
+.goal-row {border-top:1px solid var(--rule);padding-block:5px}
+.goal-heading,.goal-actions {display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;font-size:14px}
+.goal-heading span {margin-right:auto;color:var(--faint);font-size:12px}
+.goal-text {white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;margin:5px 0}
+.goal-actions .quiet:last-child {color:var(--faint)}
+.ambitions .quiet {font-size:13px;min-height:32px}
+@media(max-width:440px){.goal-heading {gap:4px 8px;font-size:13px}.goal-heading .quiet {margin-left:auto}}

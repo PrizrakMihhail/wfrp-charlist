@@ -1,3 +1,16 @@
+.starting-gear h4 {color:var(--gold);margin:14px 0 6px}
+.starting-gear ul {margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px}
+.starting-gear li {display:flex;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid var(--rule);padding:7px 0;font-size:14px;overflow-wrap:anywhere}
+.starting-gear li:has(label) {grid-column:1/-1}
+.starting-gear label {width:100%}
+.gear-options {display:flex;flex-wrap:wrap;gap:6px;min-width:0;margin:0;padding:0;border:0}
+.gear-options legend {margin-bottom:6px;color:var(--faint);font-size:13px}
+.gear-options label {display:flex;width:auto;align-items:center;padding:7px 10px;border:1px solid var(--edge);border-radius:5px;cursor:pointer}
+.gear-options label:has(:checked) {background:#bb935012;color:var(--gold);border-color:var(--gold)}
+.gear-options input[type=radio] {width:16px;height:16px;flex:none;accent-color:var(--gold)}
+.gear-quantity {display:flex;align-items:center}
+.gear-quantity input {width:70px;padding:5px}
+@media(max-width:550px){.starting-gear ul{grid-template-columns:1fr}}
 .start-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;margin-top:8px}
 .start-grid>div {min-width:0;font-size:14px;align-self:center}
 .start-skill,.start-stat {display:grid;align-items:center;gap:6px;grid-template-columns:1fr 70px}

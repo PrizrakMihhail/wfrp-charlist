@@ -1,3 +1,5 @@
+import { StartingGearFields } from './StartingGearFields'
+import { collectGear } from './startingGear'
 import { useState } from 'react'
 import { careerInfo, catalogue4, names4, splitSkills } from './fourth'
 import { fourthKeys, recalc, resourceLimits, type Character, type Skill } from './model'
@@ -71,9 +73,10 @@ export function finishCreation(c:Character,data:FormData,missing?:string[]){
   }
   if(total>5) throw new Error('Доступно только пять шагов характеристик.')
   if(total<5) gaps.push('Распределено шагов характеристик — '+total+' из 5')
+  const items=collectGear(c.fourth!.levelId,data,gaps)
   if(!missing && gaps.length) throw new Error(gaps.join('. '))
   missing?.push(...gaps)
-  const updated={...c,talents,skills,stats}
+  const updated={...c,talents,skills,stats,items:[...c.items,...items]}
   const limits=resourceLimits(updated)
   return recalc({...updated,fortune:limits.fortune,fourth:{...c.fourth!,resolve:limits.resolve}},true)
 }
@@ -141,11 +144,12 @@ export function StartingChoices({c,save,close,cancel,back}:Props){
       </div>)}</div>
     </section>
     <Advances c={c} key={careerInfo(c.fourth!.levelId).career?.id??0}/>
+    <StartingGearFields levelId={c.fourth!.levelId}/>
   </Form>
-  {pending && <Modal title="Оставить часть улучшений на потом?" close={()=>setPending(undefined)}>
+  {pending && <Modal title="Создать персонажа с пропусками?" close={()=>setPending(undefined)}>
     <Form close={close} cancel={()=>setPending(undefined)} label="Создать персонажа" submit={()=>save(pending.sheet)}>
       <ul>{pending.missing.map((gap,i)=><li key={i}>{gap}</li>)}</ul>
-      <p className="hint">Сохранятся выбранные улучшения. Пункты без специализации будут пропущены. Их можно добавить позже в листе персонажа.</p>
+      <p className="hint">Сохранятся выбранные улучшения и вещи. Пропущенные пункты можно добавить позже в листе персонажа.</p>
     </Form>
   </Modal>}</>
 }

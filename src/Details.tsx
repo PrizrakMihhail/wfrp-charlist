@@ -1,4 +1,5 @@
 import { GearFields, gearFields } from './GearFields'
+import { MagicList, magicInfo, magicVariants, spellThreshold } from './MagicList'
 import { TalentList } from './TalentList'
 import { InventoryList } from './InventoryList'
 import { gear, protection, toughness } from './gear'
@@ -119,6 +120,9 @@ export function Entries({ c, save, list }: SheetProps & { list: List }) {
   const [index, setIndex] = useState<number>()
   const existing = index !== undefined ? c[list][index] : undefined
   const selected = existing && 'quantity' in existing ? gear(existing) : existing
+  const spell = list==='spells' && index!==undefined ? c.spells[index] : undefined
+  const variants=spell&&c.fourth?magicVariants(spell.name):[]
+  const threshold=spell?spellThreshold(spell,!!c.fourth):c.fourth?'Порог':'Число сотворения'
   const item = selected && 'quantity' in selected ? selected : undefined
   const { title, single, icon } = sections[list]
   const close = () => setIndex(undefined)
@@ -127,9 +131,11 @@ export function Entries({ c, save, list }: SheetProps & { list: List }) {
     if (!name) throw new Error('Введите название.')
     const entry = { name, notes: field(data, 'notes'),
       ...(c.fourth && list === 'talents' ? { rank: num(data, 'rank'), trait: field(data,'type') === 'trait' } : {}) }
+    const magicKey = spell && c.fourth && name===spell.name ? field(data,'magicKey') || magicInfo(spell)?.key : undefined
     const entries = [...c[list]]
     entries[index!] = list === 'items' ? { ...entry, quantity: num(data, 'quantity'), weight: num(data, 'weight'), ...gearFields(data) }
-      : list === 'spells' ? { ...entry, casting: num(data, 'casting') } : entry
+      : list === 'spells' ? { ...entry, casting: threshold?num(data, 'casting'):spell?.casting??0,
+        ...(magicKey?{magicKey}:{}) } : entry
     save(recalc({ ...c, [list]: entries }))
   }
   const add = () => setIndex(c[list].length)
@@ -142,14 +148,7 @@ export function Entries({ c, save, list }: SheetProps & { list: List }) {
       {list === 'items' && <p className="hint">Общая нагрузка · {c.items.reduce((sum, i) => sum + i.weight * i.quantity, 0).toLocaleString('ru-RU')}{c.fourth && ' / ' + carryingCapacity(c)}</p>}
       {list === 'spells' && !c.fourth && <p className="hint">Магия · {c.magic}</p>}
       {list==='items' ? <InventoryList c={c} save={save} edit={setIndex}/> :
-        list==='talents' ? <TalentList c={c} edit={setIndex}/> : c.spells.map((entry, i) => <div key={i} className="entry">
-        <button className="description" onClick={() => setIndex(i)}>
-          <b>{entry.name}</b>
-          {'casting' in entry && (!c.fourth || entry.casting > 0) && <small>{c.fourth ? 'Порог' : 'Число сотворения'} · {entry.casting}</small>}
-          {entry.notes && <span>{entry.notes}</span>}
-        </button>
-        <Edit what={single} onClick={() => setIndex(i)} />
-      </div>)}
+        list==='talents' ? <TalentList c={c} edit={setIndex}/> : <MagicList c={c} edit={setIndex}/>}
       {!c[list].length && <div className="empty-list">
         <button className="outline" onClick={add}><Plus />Добавить {single}</button>
       </div>}
@@ -172,8 +171,12 @@ export function Entries({ c, save, list }: SheetProps & { list: List }) {
           <NumberField label="Нагрузка за единицу" name="weight" max={999999} decimal value={item?.weight ?? 0} />
         </div>}
         {list === 'items' && <GearFields item={item} c={c}/>}
-        {list === 'spells' && <NumberField name="casting" label="Число сотворения" value={c.spells[index]?.casting ?? 0} />}
-        <label>{list==='items'?'Заметки':list==='talents'?'Личные заметки и дополнительные эффекты':'Описание и эффекты'}<textarea name="notes" maxLength={20000} defaultValue={selected?.notes} /></label>
+        {spell && variants.length>1&&<label>Источник описания<select name="magicKey" defaultValue={magicInfo(spell)?.key??''}>
+          <option value="" disabled>Выберите версию</option>
+          {variants.map(t=><option key={t.key} value={t.key}>{t.group} · {t.book}</option>)}
+        </select></label>}
+        {list === 'spells' && threshold && <NumberField name="casting" label={threshold} value={c.spells[index]?.casting ?? 0} />}
+        <label>{list==='items'?'Заметки':list==='talents'||(spell&&c.fourth&&magicInfo(spell))?'Личные заметки и дополнительные эффекты':'Описание и эффекты'}<textarea name="notes" maxLength={20000} defaultValue={selected?.notes} /></label>
         {existing && <DropEntry name={single} remove={() => {
           save(recalc({ ...c, [list]: c[list].filter((_, i) => i !== index) }))
           close()

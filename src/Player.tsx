@@ -1,4 +1,5 @@
 import { Qualities } from './Qualities'
+import { MagicCard, spellThreshold } from './MagicList'
 import { useState } from 'react'
 import { UserRound, Dices } from 'lucide-react'
 import { field, Form, Modal, Edit, Panel, type SheetProps } from './ui'
@@ -47,6 +48,7 @@ export function PlayerSheet({c,roll,save}:SheetProps){
   const armour=protection(c)
   const items=c.items.map(gear)
   const [common,special]=sheetSkills(c)
+  const [magic,setMagic]=useState<Character['spells'][number]>()
   const [error,setError]=useState('')
   function check(name:string,value:number|null){
     return <button type="button" disabled={value===null} aria-label={'Проверка · '+name} onClick={()=>roll({name,target:value!})}>
@@ -63,7 +65,7 @@ export function PlayerSheet({c,roll,save}:SheetProps){
     try{save(key==='wounds'||key==='fortune'?{...c,[key]:value}:{...c,fourth:{...f,[key]:value}});setError('')}
     catch{setError('Изменение не сохранено. Проверьте предел показателя и доступность хранилища.')}
   }
-  return <section className="folio">
+  return <>{magic&&<MagicCard entry={magic} fourth close={()=>setMagic(undefined)}/>}<section className="folio">
     <h2>{c.name}</h2>
     {facts({Народ:c.race,Класс:career?.group,Карьера:c.career,Ступень:level?.name,Статус:level?.status,Путь:p?.path,
       Пол:c.gender,Возраст:c.age,Рост:p?.height,Волосы:p?.hair,Глаза:p?.eyes,Родина:c.origin})}
@@ -95,9 +97,9 @@ export function PlayerSheet({c,roll,save}:SheetProps){
     <div className="paper-pair"><div><h3>Имущество и деньги</h3>
       {items.filter(t=>!isWorn(t)||(!weapon(t)&&t.category!=='armour')).map((t,i)=><p key={i}>{t.name} × {t.quantity} · {t.weight*t.quantity} {t.features && <Qualities text={t.features}/>}</p>)}
       {facts({Кроны:c.gold,Шиллинги:c.silver,Пенни:c.copper,Вес:items.reduce((n,t)=>n+t.quantity*t.weight,0),Предел:carryingCapacity(c)})}
-      <h3>Заклинания и молитвы</h3>{c.spells.map((s,i)=><p key={i}><b>{s.name} · {s.casting}</b> {s.notes}</p>)}</div>
+      <h3>Магия и чудеса</h3>{c.spells.map((s,i)=><p key={i}><button aria-haspopup="dialog" onClick={()=>setMagic(s)}>{s.name}{spellThreshold(s,true)&&' · '+spellThreshold(s,true)+' '+s.casting}</button> {s.notes}</p>)}</div>
       <div><h3>Амбиции и команда</h3>{facts({'Ближайшая цель':f.shortGoal,'Долгосрочная цель':f.longGoal,Команда:f.party,Участники:p?.team,
         'Ближайшая цель группы':p?.teamShort,'Долгосрочная цель группы':p?.teamLong})}
       <h3>Психика и состояния</h3><p>{p?.psyche}</p><p>{f.effects}</p></div></div>
-  </section>
+  </section></>
 }

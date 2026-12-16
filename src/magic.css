@@ -1,0 +1,10 @@
+.magic-summary {display:flex;align-items:center;justify-content:space-between;gap:12px;flex:1;min-width:0;padding:7px 8px;min-height:42px;text-align:left;font-size:14px;overflow-wrap:anywhere}
+.magic-summary small {display:block;color:var(--faint);font-weight:500;margin-top:3px}
+.magic-summary strong {font-size:13px;flex:none;max-width:40%;text-align:right}
+.magic-summary strong,.magic-summary:hover b {color:var(--gold)}
+.magic-card dl {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr));gap:10px;padding:12px;background:#bb935012;border-block:1px solid var(--edge)}
+.magic-card dt {color:var(--faint);font-size:12px}
+.magic-card dd {margin:2px 0 0;font-weight:650;font-size:14px}
+.magic-card .item-heading svg {flex:none}
+.magic-card table {font-size:13px}
+@media(max-width:500px){.magic-card :is(td,th){padding:4px;font-size:12px}}

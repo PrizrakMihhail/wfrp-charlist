@@ -88,7 +88,7 @@ const characterFields = z.strictObject({
     broken: z.boolean().optional(), wear: z.partialRecord(location, count).optional(),
     hand: label.optional(), skill: label.optional(), damage: label.optional(), reach: label.optional(),
   })).max(500),
-  spells: z.array(z.strictObject({ name: label, casting: count, notes })).max(500),
+  spells: z.array(z.strictObject({ name: label, casting: count, notes, magicKey: label.optional() })).max(500),
   gold: amount,
   silver: amount,
   copper: amount,

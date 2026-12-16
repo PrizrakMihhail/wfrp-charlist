@@ -1,4 +1,5 @@
 import { catalogueType, catalogueTypes, fromBook } from './gear'
+import { MagicCard } from './MagicList'
 import { TalentCard } from './TalentList'
 import { Qualities, qualityText } from './Qualities'
 import { useState } from 'react'
@@ -30,7 +31,7 @@ const headings: Record<string, string> = {
 type Kind = 'items' | 'spells' | 'talents'
 type Record4 = {
   id: number; source: string; name: string; book: string; detail: string; kind?: Kind
-  itemType?:string; weight?: number | null; casting?: number | null; en?: string
+  magicGroup?:string; itemType?:string; weight?: number | null; casting?: number | null; en?: string
 }
 const join = (...values: (string | undefined)[]) => values.filter(Boolean).join(' · ')
 const careerById = new Map(careers.map(job => [job.id, job]))
@@ -51,7 +52,7 @@ const entries: Record4[] = [
   ...reference.map(t => ({ ...t, detail:t.source==='quality'?join(t.detail,qualityText[t.id]):t.detail, kind: t.source === 'creature-trait' ? 'talents' as const : undefined })),
   ...items.map(t => ({ ...t, itemType:catalogueType(t), kind:'items' as const, detail:join(t.group,t.price,t.weight === null ? 'Вес не указан' : 'Вес ' + t.weight,
     t.capacity ? 'Вместимость ' + t.capacity : '', t.rarity, t.ap ? 'КБ ' + t.ap : '',t.zones,t.qualities,t.effect,t.damage && "Урон "+t.damage,t.reach) })),
-  ...magic.map(t => ({ ...t, kind:'spells' as const, detail:join(t.group,
+  ...magic.map(t => ({ ...t, magicGroup:t.group, kind:'spells' as const, detail:join(t.group,
     t.casting === null ? '' : (t.source === 'rune' ? 'Требуется УУ ' : 'Порог ') + t.casting) })),
 ]
 
@@ -59,6 +60,7 @@ export function Reference({ c, save, kind, close }: Pick<SheetProps,'c'|'save'> 
   const [preview,setPreview]=useState<Record4>()
   const [query, search] = useState('')
   const [category, select] = useState('')
+  const [school,setSchool]=useState('')
   const [types,setTypes] = useState<string[]>([])
   const [limit, setLimit] = useState(30)
   const [message, setMessage] = useState('')
@@ -67,7 +69,9 @@ export function Reference({ c, save, kind, close }: Pick<SheetProps,'c'|'save'> 
   const normalize = (s: string) => s.toLowerCase().replaceAll('ё', 'е')
   const term = normalize(query.trim())
   const itemTypes = [...new Set(items.map(catalogueType))].sort((a,b)=>a.localeCompare(b,'ru'))
-  const results = pool.filter(e => (!category || category === e.source) && (!types.length || types.includes(e.itemType??""))
+  const groups=(row:typeof magic[number])=>row.source==='blessing'?row.group.split(', '):[row.group]
+  const schools=[...new Set(magic.filter(t=>t.source===category).flatMap(groups))].sort((a,b)=>a.localeCompare(b,'ru'))
+  const results = pool.filter(e => (!school || (e.source==='blessing'?e.magicGroup?.split(', ').includes(school):e.magicGroup===school)) && (!category || category === e.source) && (!types.length || types.includes(e.itemType??""))
     && (!term || normalize([e.name,e.en,e.itemType,e.detail,e.book].join(' ')).includes(term)))
   function add(e: Record4) {
     const notes = join(headings[e.source],e.detail)
@@ -82,7 +86,7 @@ export function Reference({ c, save, kind, close }: Pick<SheetProps,'c'|'save'> 
       const item=fromBook(items.find(i=>i.source===e.source && i.id===e.id)!)
       updated={...c,items:[...c.items,item]}
     }
-    else if (e.kind === 'spells') updated = { ...c, spells: [...c.spells, { name, notes, casting: e.casting ?? 0 }] }
+    else if (e.kind === 'spells') updated = { ...c, spells: [...c.spells, { name, notes:'', magicKey:e.source+'/'+e.id, casting: e.casting ?? 0 }] }
     else if (e.kind === 'talents') updated = recalc({ ...c, talents: [...c.talents, {
       name, notes:e.source==='talent'?'':notes, rank: 1, trait: e.source === 'creature-trait',
     }] })
@@ -99,9 +103,13 @@ export function Reference({ c, save, kind, close }: Pick<SheetProps,'c'|'save'> 
     <div className="toolbar">
       <label className="search"><Search /><input type="search" aria-label="Поиск по справочнику" placeholder={kind==='items'?'Название, тип, особенности…':'Название, школа, книга…'}
         value={query} onChange={e => {search(e.target.value); setLimit(30);setMessage('')}} /></label>
-      {kind!=='items' && <select aria-label="Раздел справочника" value={category} onChange={e => {select(e.target.value);setLimit(30);setMessage('')}}>
+      {kind!=='items' && <select aria-label="Раздел справочника" value={category} onChange={e => {select(e.target.value);setSchool('');setLimit(30);setMessage('')}}>
         <option value="">Все разделы</option>
         {Object.keys(headings).filter(s => sources.has(s)).map(s => <option key={s} value={s}>{headings[s]}</option>)}
+      </select>}
+      {schools.length>0&&<select aria-label="Группа магии" value={school} onChange={e=>{setSchool(e.target.value);setLimit(30);setMessage('')}}>
+        <option value="">{category==='spell'?'Все школы':category==='rune'?'Все типы рун':'Все боги'}</option>
+        {schools.map(s=><option key={s}>{s}</option>)}
       </select>}
     </div>
     {kind==='items' && <div className="gear-filter" role="group" aria-label="Типы предметов">
@@ -112,7 +120,7 @@ export function Reference({ c, save, kind, close }: Pick<SheetProps,'c'|'save'> 
     <p className="hint" role="status">{message || 'Найдено записей — ' + results.length + '. Источник — 4ed.wfrp.su.'}</p>
     {results.slice(0,limit).map(e => <div className="entry" key={e.source + e.id}>
       <div className="description">
-        {e.source==='talent'?<button className="talent-preview" aria-haspopup="dialog" onClick={()=>setPreview(e)}><b>{e.name}</b></button>:<b>{e.name}</b>}
+        {e.source==='talent'||e.kind==='spells'?<button className="talent-preview" aria-haspopup="dialog" onClick={()=>setPreview(e)}><b>{e.name}</b></button>:<b>{e.name}</b>}
         {e.source === 'career-table' ? <details><summary>Диапазоны бросков</summary>{e.detail}</details> : e.detail && <span>{e.kind==='items'?<Qualities text={e.detail}/>:e.detail}</span>}
         <small>{e.itemType ?? headings[e.source]} · {e.book}</small>
       </div>
@@ -121,7 +129,7 @@ export function Reference({ c, save, kind, close }: Pick<SheetProps,'c'|'save'> 
       <a className="icon" href={'https://4ed.wfrp.su/' + e.source + '/view/' + e.id} aria-label={'Источник · ' + e.name}
         title="Открыть на 4ed.wfrp.su" target="_blank" rel="noopener noreferrer"><ExternalLink size={16} /></a>
     </div>)}
-    {preview&&<TalentCard entry={{name:preview.name,notes:''}} fourth preview close={()=>setPreview(undefined)}/>}
+    {preview?.kind==='spells'?<MagicCard fourth entry={{name:preview.name,casting:preview.casting??0,notes:'',magicKey:preview.source+'/'+preview.id}} close={()=>setPreview(undefined)}/>:preview&&<TalentCard entry={{name:preview.name,notes:''}} fourth preview close={()=>setPreview(undefined)}/>}
     {limit < results.length && <button className="outline" onClick={() => setLimit(limit + 30)}>Показать ещё</button>}
   </div>
 }

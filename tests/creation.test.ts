@@ -66,6 +66,18 @@ it('позволяет подтвердить пустое и частичное
   expect(()=>finishCreation(c,data,[])).toThrow(/Повторяются/)
 })
 
+it('добавляет выбранное стартовое имущество при создании с пропусками',()=>{
+  const c=createFourth('Тест',peoples[0].name)
+  c.fourth!.levelId=61
+  const data=new FormData()
+  data.set('career61-0','Маска')
+  const result=finishCreation(c,data,[])
+  expect(result.items.map(t=>t.name)).toContain('Маска')
+  expect(result.items.map(t=>t.name)).toContain('Кошель')
+  expect(result.items.find(t=>t.name==='Кожаная куртка')?.category).toBe('armour')
+  expect(c.items).toHaveLength(0)
+})
+
 it('доступны только характеристики первой ступени независимо от выбранной ступени',()=>{
   const p=peoples[0], c=createFourth('Тест',p.name)
   const level=levels.find(l=>l.tier===2)!

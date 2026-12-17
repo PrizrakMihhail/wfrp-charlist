@@ -45,6 +45,15 @@
 .codex .icon { display: inline-flex; align-items: center; justify-content: center }
 .codex a:hover { color: var(--gold) }
 .codex .entry { gap: 8px }
+.codex .item-quantity {display:flex;flex:none;gap:4px;align-items:center}
+.codex .item-quantity label {font-size:12px;color:var(--faint);gap:2px}
+.codex .item-quantity input[type=number] {width:86px;padding-inline:5px;text-align:center}
+@media(max-width:520px){
+  .codex .entry:has(.item-quantity) {flex-wrap:wrap;padding-bottom:8px}
+  .codex .entry:has(.item-quantity) .description {flex:1 0 100%;padding-bottom:0}
+  .codex .item-quantity {flex:1;justify-content:space-between}
+  .codex .item-quantity label {display:flex;gap:8px;align-items:center}
+}
 .codex .search { max-width:none }
 .codex .description { line-height:1.4; overflow-wrap:anywhere }
 .codex .toolbar { margin-bottom:6px }

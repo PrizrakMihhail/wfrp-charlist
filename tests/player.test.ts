@@ -91,3 +91,9 @@ it('сохраняет персонализацию, цену и эффекты 
   c.items=[{...c.items[0],type:'Одежда',price:'2 кроны',features:'Счастливая'}]
   expect(importJSON(exportJSON(c))).toMatchObject({gender:c.gender,personal:c.personal,items:c.items})
 })
+it('распаковывает штучные наборы, сохраняя вес и цену упаковки',()=>{
+  const get=(name:string)=>fromBook(items.find(t=>t.name===name)!)
+  expect(get('Пуля и порох (12 штук)')).toMatchObject({name:'Пуля и порох',quantity:12,price:'0 КР 3/3 за 12 шт.'})
+  expect(get('Кошки (2 штук)')).toMatchObject({name:'Кошки',quantity:2,weight:0.5})
+  expect(get('Верёвка (10 ярдов)')).toMatchObject({name:'Верёвка (10 ярдов)',quantity:1})
+})

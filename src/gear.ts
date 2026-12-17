@@ -26,10 +26,15 @@ export const zoneNames = (item:Item) => item.zones?.map(k=>zones[k]).join(', ')
 export const weapon = (item:Item) => item.category==='melee'||item.category==='ranged'
 export const groupSkill = (category:Item['category'],type:string) =>
   (category==='ranged'?'Стрельба':'Рукопашный бой') + (type?' ('+type.toLowerCase()+')':'')
+const packSuffix=/ \((\d+) (?:штук[аи]?|шт\.?)\)$/i
+export const packSize=(name:string)=>Number(name.match(packSuffix)?.[1])||1
+const singleName=(s:string)=>s.replace(packSuffix,'')
 export function fromBook(t:typeof items[number]):Item {
   const category = t.source==='item-armor'?'armour':t.source==='item-melee-weapon'?'melee':t.source==='item-ranged-weapon'?'ranged':t.source==='item-ammunition'?'ammo':'other'
   const covered = t.zones?.replace('Торс','Туловище').split(', ') ?? []
-  const item:Item = { name:t.name, quantity:1, weight:t.weight??0, category, price:t.price, type:t.group,
+  const quantity=packSize(t.name)
+  const item:Item = { name:singleName(t.name), quantity, weight:(t.weight??0)/quantity, category,
+    price:quantity>1&&t.price?t.price+' за '+quantity+' шт.':t.price, type:t.group,
     notes:t.weight===null?'Вес не указан':'', features:[t.qualities,t.effect,t.capacity && 'Вместимость '+t.capacity].filter(Boolean).join(' · ') }
   if(category==='armour') Object.assign(item,{ zones:parts.filter(p=>covered.includes(zones[p])),ap:Number(t.ap),equipped:false })
   if(category==='ammo') Object.assign(item,{damage:t.damage,reach:t.reach})
@@ -39,7 +44,6 @@ export function fromBook(t:typeof items[number]):Item {
 }
 
 const ammoBook=items.filter(t=>t.source==='item-ammunition')
-const singleName=(s:string)=>s.replace(/ \(\d+ штук\)$/,'')
 // Older catalogue entries stored the category and details together in notes.
 export function gear(item:Item):Item {
   if(item.category==='other'&&item.type){

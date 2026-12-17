@@ -1,5 +1,5 @@
 import {allowed,useContent} from './content'
-import { catalogueType, catalogueTypes, fromBook } from './gear'
+import { catalogueType, catalogueTypes, fromBook, packSize } from './gear'
 import { MagicCard, magicInfo } from './MagicList'
 import { TalentCard } from './TalentList'
 import { Qualities, qualityText } from './Qualities'
@@ -78,7 +78,7 @@ export function Reference({ c, save, kind, close }: Pick<SheetProps,'c'|'save'> 
   const schools=[...new Set(magic.filter(t=>t.source===category).flatMap(groups))].sort((a,b)=>a.localeCompare(b,'ru'))
   const results = pool.filter(e => (!school || (e.source==='blessing'?e.magicGroup?.split(', ').includes(school):e.magicGroup===school)) && (!category || category === e.source) && (!types.length || types.includes(e.itemType??""))
     && (!term || normalize([e.name,e.en,e.itemType,e.detail,e.book].join(' ')).includes(term)))
-  function add(e: Record4) {
+  function add(e: Record4, quantity?:number) {
     const notes = join(headings[e.source],e.detail)
     const name = e.name
     let updated: Character
@@ -89,6 +89,7 @@ export function Reference({ c, save, kind, close }: Pick<SheetProps,'c'|'save'> 
     }
     else if (e.kind === 'items') {
       const item=fromBook(items.find(i=>i.source===e.source && i.id===e.id)!)
+      if(quantity!==undefined) item.quantity=quantity
       updated={...c,items:[...c.items,item]}
     }
     else if (e.kind === 'spells') {
@@ -133,7 +134,14 @@ export function Reference({ c, save, kind, close }: Pick<SheetProps,'c'|'save'> 
         {e.source === 'career-table' ? <details><summary>Диапазоны бросков</summary>{e.detail}</details> : e.detail && <span>{e.kind==='items'?<Qualities text={e.detail}/>:e.detail}</span>}
         <small>{e.itemType ?? headings[e.source]} · {e.book}</small>
       </div>
-      {(e.kind || ['skill','condition','mutation','diseas','symptom','psychology'].includes(e.source)) &&
+      {e.kind==='items'?<form className="item-quantity" onSubmit={event=>{
+        event.preventDefault()
+        add(e,Number(new FormData(event.currentTarget).get('quantity')))
+      }}>
+        <label>Количество<input name="quantity" type="number" inputMode="numeric" min="1" max="999999" step="1" required
+          aria-label={'Количество · '+e.name} defaultValue={packSize(e.name)} onFocus={event=>event.currentTarget.select()}/></label>
+        <button className="icon" aria-label={'Добавить в лист · '+e.name+' · '+e.itemType} title="Добавить в инвентарь"><Plus/></button>
+      </form>:(e.kind || ['skill','condition','mutation','diseas','symptom','psychology'].includes(e.source)) &&
         <button className="icon" aria-label={'Добавить в лист · ' + e.name + ' · ' + (e.itemType ?? headings[e.source])} title={e.source === 'skill' ? 'Добавить с одним повышением' : 'Добавить в лист'} onClick={() => add(e)}><Plus /></button>}
       <a className="icon" href={'https://4ed.wfrp.su/' + e.source + '/view/' + e.id} aria-label={'Источник · ' + e.name}
         title="Открыть на 4ed.wfrp.su" target="_blank" rel="noopener noreferrer"><ExternalLink size={16} /></a>

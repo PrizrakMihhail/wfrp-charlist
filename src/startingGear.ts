@@ -43,10 +43,7 @@ function toItem(name:string,quantity:number,book:Map<string,typeof items[number]
     ??[...book.values()].find(t=>t.name.startsWith(name+' (')&&/ \(\d+ штук\)$/.test(t.name))
   if(!source) return {name,quantity,weight:0,notes:'Вес не указан',category:'other'}
   const item=fromBook(source)
-  if(/ \(\d+ штук\)$/.test(source.name)&&name!==source.name){
-    item.notes=[item.notes,'Цена за упаковку · '+source.name+' · '+item.price].filter(Boolean).join('\n')
-    item.price=''
-  }
+  if(name===source.name) return {...item,quantity:item.quantity*quantity}
   return {...item,name,quantity}
 }
 export function collectGear(levelId:number,data:FormData,gaps:string[],content=defaults){

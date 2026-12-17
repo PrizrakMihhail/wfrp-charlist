@@ -1,6 +1,6 @@
 import {allowed,useContent} from './content'
 import { catalogueType, catalogueTypes, fromBook } from './gear'
-import { MagicCard } from './MagicList'
+import { MagicCard, magicInfo } from './MagicList'
 import { TalentCard } from './TalentList'
 import { Qualities, qualityText } from './Qualities'
 import { useState } from 'react'
@@ -66,7 +66,7 @@ export function Reference({ c, save, kind, close }: Pick<SheetProps,'c'|'save'> 
   const [limit, setLimit] = useState(30)
   const [message, setMessage] = useState('')
   const content=useContent()
-  const pool=entries.filter(e=>(!kind||e.kind===kind)&&allowed(e,content)).map(e=>
+  const pool=entries.filter(e=>(!kind||e.kind===kind)&&(kind!=='spells'||e.source!=='spell')&&allowed(e,content)).map(e=>
     !content.legacy&&e.source==='career-class'
       ? {...e,detail:e.detail.replace(/[^,]+\(неактуально\),? */gi,' ')}
       : e)
@@ -91,7 +91,11 @@ export function Reference({ c, save, kind, close }: Pick<SheetProps,'c'|'save'> 
       const item=fromBook(items.find(i=>i.source===e.source && i.id===e.id)!)
       updated={...c,items:[...c.items,item]}
     }
-    else if (e.kind === 'spells') updated = { ...c, spells: [...c.spells, { name, notes:'', magicKey:e.source+'/'+e.id, casting: e.casting ?? 0 }] }
+    else if (e.kind === 'spells') {
+      const magicKey=e.source+'/'+e.id
+      if(e.source==='spell'&&c.spells.some(s=>magicInfo(s)?.key===magicKey)) return setMessage('Это заклинание уже есть в книге персонажа.')
+      updated = { ...c, spells: [...c.spells, { name, notes:'', magicKey, casting: e.casting ?? 0 }] }
+    }
     else if (e.kind === 'talents') updated = recalc({ ...c, talents: [...c.talents, {
       name, active:c.fourth?.autoTalents&&e.source==='talent'?false:undefined, notes:e.source==='talent'?'':notes, rank: 1, trait: e.source === 'creature-trait',
     }] })

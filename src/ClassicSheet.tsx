@@ -10,7 +10,7 @@ import { gear, weapon, isWorn, weaponTarget, zoneAP, protection, toughness, dama
 import { zones } from './library'
 import { Resources } from './Editors'
 import { TalentCard, talentInfo } from './TalentList'
-import { MagicCard, magicInfo, spellThreshold } from './MagicList'
+import { MagicCard, magicInfo, spellThreshold, castingValue, fromGrimoire } from './MagicList'
 import { ItemCard } from './InventoryList'
 import { Qualities } from './Qualities'
 import type { SheetProps } from './ui'
@@ -144,8 +144,8 @@ export function ClassicSheet({c,roll,save}:SheetProps){
         ])}/></Block>
         <Block title="Заклинания и молитвы"><Grid heads={['Название','Порог / УУ','Дальность','Цель','Длит.','Школа / заметки']} rows={c.spells.map(s=>{
           const info=magicInfo(s)
-          return [<button aria-haspopup="dialog" onClick={()=>open(<MagicCard entry={s} fourth close={close}/>)}>{s.name}</button>,
-            spellThreshold(s,true)?s.casting:'—',info?.range,info?.target,info?.duration,s.notes.startsWith('Заклинания · '+info?.group+' · Порог ')?info?.group:s.notes||info?.group]
+          return [<button aria-haspopup="dialog" onClick={()=>open(<MagicCard entry={s} fourth close={close}/>)}>{s.name}{fromGrimoire(s)&&' · Гримуар'}</button>,
+            spellThreshold(s,true)?castingValue(s):'—',info?.range,info?.target,info?.duration,s.notes.startsWith('Заклинания · '+info?.group+' · Порог ')?info?.group:s.notes||info?.group]
         })}/></Block>
       </div>
     </div>

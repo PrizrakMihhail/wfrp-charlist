@@ -7,4 +7,33 @@
 .magic-card dd {margin:2px 0 0;font-weight:650;font-size:14px}
 .magic-card .item-heading svg {flex:none}
 .magic-card table {font-size:13px}
+.magic-panels {display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.magic-panels .panel-title button {flex:none}
+.spellbook .options span {font-size:12px;font-variant-numeric:tabular-nums;opacity:.85}
+.book-filters {display:grid;grid-template-columns:1.55fr 1fr 1fr minmax(150px,.65fr);gap:10px;margin-top:16px}
+.book-filters :is(.search,select) {min-width:0;max-width:none;width:100%}
+.book-status,.book-actions {display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap}
+.book-status {font-size:13px;color:var(--faint);margin:10px 0;overflow-wrap:anywhere}
+.book-status .quiet {margin-left:auto}
+.book-actions {margin:14px 0 6px}
+.book-actions button {flex:1}
+.book-rows {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;margin-bottom:8px}
+.book-threshold {text-align:right;color:var(--gold);flex:none;font-size:13px}
+.book-rows .pack-row:has(.magic-summary:hover) {background:#bb93500c}
+.book-rows .magic-summary {align-self:stretch}
+.book-rows .icon {width:36px;height:40px}
+@media(max-width:900px){
+  .book-rows {grid-template-columns:minmax(0,1fr)}
+  .book-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){
+  .book-filters {gap:6px;margin-top:10px}
+  .book-filters .search {grid-column:1/-1}
+  .book-filters select:last-child {grid-column:1/-1}
+  .spellbook .options button {flex:auto;padding-inline:8px;gap:6px;font-size:13px}
+  .book-rows .magic-summary {padding-inline:1px;gap:6px}
+  .magic-panels .panel-title {flex-wrap:wrap}
+  .magic-panels .panel-title h2 {max-width:calc(100% - 35px)}
+  .magic-panels .panel-title button {margin-left:auto}
+}
 @media(max-width:500px){.magic-card :is(td,th){padding:4px;font-size:12px}}

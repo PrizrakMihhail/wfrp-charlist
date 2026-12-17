@@ -1,7 +1,8 @@
 import {transaction,type Balance,type Coin} from './wallet'
 import { assignBag, bagSpace, unpack } from './load'
 import { BagSelect, GearFields, gearFields } from './GearFields'
-import { MagicList, magicInfo, magicVariants, spellThreshold } from './MagicList'
+import { MagicList, magicInfo, magicVariants, spellThreshold, isSpell } from './MagicList'
+import { Spellbook } from './Spellbook'
 import { TalentList } from './TalentList'
 import { InventoryList } from './InventoryList'
 import { forgetAmmo, withAmmo, gear, protection, toughness } from './gear'
@@ -123,6 +124,7 @@ export function Entries({ c, save, list }: SheetProps & { list: List }) {
   const existing = index !== undefined ? c[list][index] : undefined
   const selected = existing && 'quantity' in existing ? gear(existing) : existing
   const spell = list==='spells' && index!==undefined ? c.spells[index] : undefined
+  const book=list==='spells'&&!!c.fourth
   const variants=spell&&c.fourth?magicVariants(spell.name):[]
   const threshold=spell?spellThreshold(spell,!!c.fourth):c.fourth?'Порог':'Число сотворения'
   const item = selected && 'quantity' in selected ? selected : undefined
@@ -160,20 +162,24 @@ export function Entries({ c, save, list }: SheetProps & { list: List }) {
     }
     const entries = [...c[list]]
     entries[index!] = list === 'spells' ? { ...entry, casting: threshold?num(data, 'casting'):spell?.casting??0,
+        ...(book&&data.has('grimoire')?{grimoire:data.get('grimoire')==='yes',favorite:spell?.favorite}:{}),
         ...(magicKey?{magicKey}:{}) } : entry
     save(recalc({ ...c, [list]: entries }))
   }
   const add = () => setIndex(c[list].length)
-  return <div className={list === 'items' ? 'inventory' : ''}>
+  return <div className={list === 'items' ? 'inventory' : book?'magic-panels':''}>
     {choosing && <Modal title="Добавить из справочника" wide close={() => choose(false)}>
       <Reference c={c} save={save} kind={list} close={() => choose(false)} />
     </Modal>}
-    <Panel title={c.fourth && list === 'spells' ? 'Магия и чудеса' : title} icon={icon} action={<button className="quiet" onClick={add}><Plus />Добавить</button>}>
-      {c.fourth && <button className="outline from-book" onClick={() => choose(true)}><ScrollText />Из справочника</button>}
+    {book&&<Spellbook c={c} save={save} edit={setIndex}/>}
+    <Panel title={book?'Благословения, чудеса и руны':title} icon={icon} action={book?
+      <button className="quiet" onClick={()=>choose(true)}><ScrollText/>Из справочника</button>:
+      <button className="quiet" onClick={add}><Plus />Добавить</button>}>
+      {c.fourth && !book && <button className="outline from-book" onClick={() => choose(true)}><ScrollText />Из справочника</button>}
       {list === 'spells' && !c.fourth && <p className="hint">Магия · {c.magic}</p>}
       {list==='items' ? <InventoryList c={c} save={save} edit={setIndex}/> :
         list==='talents' ? <TalentList c={c} save={save} edit={setIndex}/> : <MagicList c={c} edit={setIndex}/>}
-      {!c[list].length && <div className="empty-list">
+      {!book&&!c[list].length && <div className="empty-list">
         <button className="outline" onClick={add}><Plus />Добавить {single}</button>
       </div>}
     </Panel>
@@ -199,7 +205,10 @@ export function Entries({ c, save, list }: SheetProps & { list: List }) {
           <option value="" disabled>Выберите версию</option>
           {variants.map(t=><option key={t.key} value={t.key}>{t.group} · {t.book}</option>)}
         </select></label>}
-        {list === 'spells' && threshold && <NumberField name="casting" label={threshold} value={c.spells[index]?.casting ?? 0} />}
+        {book&&(!spell||isSpell(spell))&&<label>Сотворение<select name="grimoire" defaultValue={spell?.grimoire?'yes':'no'}>
+          <option value="no">Наизусть</option><option value="yes">Из гримуара (порог ×2)</option>
+        </select></label>}
+        {list === 'spells' && threshold && <NumberField name="casting" label={book&&(!spell||isSpell(spell))?'Базовый порог':threshold} value={c.spells[index]?.casting ?? 0} />}
         <label>{list==='items'?'Заметки':list==='talents'||(spell&&c.fourth&&magicInfo(spell))?'Личные заметки и дополнительные эффекты':'Описание и эффекты'}<textarea name="notes" maxLength={20000} defaultValue={selected?.notes} /></label>
         {existing && <DropEntry name={single} remove={() => {
           save(forgetAmmo(unpack(recalc({ ...c, [list]: c[list].filter((_, i) => i !== index) }),item?.bagId),item?.ammoId))

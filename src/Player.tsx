@@ -4,7 +4,7 @@ import {RangeValue} from './Range'
 import {TalentCard} from './TalentList'
 import {active,initialValue} from './talentEffects'
 import { Qualities } from './Qualities'
-import { MagicCard, spellThreshold } from './MagicList'
+import { MagicCard, spellThreshold, castingValue, fromGrimoire } from './MagicList'
 import { useState } from 'react'
 import { UserRound, Dices } from 'lucide-react'
 import { field, Form, Modal, Edit, Panel, type SheetProps } from './ui'
@@ -107,7 +107,7 @@ export function PlayerSheet({c,roll,save}:SheetProps){
     <div className="paper-pair"><div><h3>Имущество и деньги</h3>
       {items.filter(t=>!isWorn(t)||(!weapon(t)&&t.category!=='armour')).map((t,i)=><p key={i}>{t.name} × {t.quantity} · {t.net} {t.features && <Qualities text={t.features}/>}</p>)}
       {facts({Кроны:c.gold,Шиллинги:c.silver,Пенни:c.copper,Вес:load.total,Предел:load.limit})}
-      <h3>Магия и чудеса</h3>{c.spells.map((s,i)=><p key={i}><button aria-haspopup="dialog" onClick={()=>setMagic(s)}>{s.name}{spellThreshold(s,true)&&' · '+spellThreshold(s,true)+' '+s.casting}</button> {s.notes}</p>)}</div>
+      <h3>Магия и чудеса</h3>{c.spells.map((s,i)=><p key={i}><button aria-haspopup="dialog" onClick={()=>setMagic(s)}>{s.name}{fromGrimoire(s)&&' · Гримуар'}{spellThreshold(s,true)&&' · '+spellThreshold(s,true)+' '+castingValue(s)}</button> {s.notes}</p>)}</div>
       <div><h3>Амбиции и команда</h3>{facts({'Ближайшая цель':f.shortGoal,'Долгосрочная цель':f.longGoal,Команда:f.party,Участники:p?.team,
         'Ближайшая цель группы':p?.teamShort,'Долгосрочная цель группы':p?.teamLong})}
       <h3>Психика и состояния</h3><p>{p?.psyche}</p><p>{f.effects}</p></div></div>

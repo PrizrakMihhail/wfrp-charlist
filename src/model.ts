@@ -94,7 +94,10 @@ const characterFields = z.strictObject({
     ammoId: label.optional(), ammoRef: label.optional(),
     hand: label.optional(), skill: label.optional(), damage: label.optional(), reach: label.optional(),
   })).max(500),
-  spells: z.array(z.strictObject({ name: label, casting: count, notes, magicKey: label.optional() })).max(500),
+  spells: z.array(z.strictObject({
+    name: label, casting: count, notes, magicKey: label.optional(),
+    grimoire: z.boolean().optional(), favorite: z.boolean().optional(),
+  })).max(500),
   coinBag: label.optional(),
   countCoinWeight: z.boolean().optional(),
   silverPerGold: z.int().min(1).max(999999).optional(),

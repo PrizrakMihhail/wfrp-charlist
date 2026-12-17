@@ -83,7 +83,10 @@
   background:#74342b0d;border-radius:4px;font-weight:700;text-decoration:underline dotted;text-underline-offset:3px;
 }
 :is(.classic,.folio) button.range-value:is(:hover,:focus-visible) {background:#74342b;color:white}
-dialog:has(.range-info) {width:min(94vw,360px)}
+dialog:has(.range-info) {width:min(94vw,390px)}
+.range-info dd {white-space:nowrap}
+.range-info dd b {display:inline-block;min-width:3em;margin-left:8px}
+.range-info dd s {color:var(--faint);font-weight:400;margin-right:6px}
 dialog:has(.range-info) .modal-head {margin-bottom:12px;padding-bottom:8px}
 .range-info {overflow-wrap:anywhere}
 .range-info dl {margin:10px 0;font-variant-numeric:tabular-nums}

@@ -20,6 +20,18 @@ function example(){
   return c
 }
 
+it('учитывает Снайпера только при активном таланте и включённой автоматизации',()=>{
+  const c=example()
+  c.talents.push({name:'Снайпер',rank:1,active:true,notes:''})
+  const mods=()=>rangeBands('50','Луки',c)?.map(row=>row.modifier)
+  c.fourth!.autoTalents=false
+  expect(mods()).toEqual([40,20,0,-10,-30])
+  c.fourth!.autoTalents=true
+  expect(mods()).toEqual([40,20,0,0,-15])
+  c.talents[c.talents.length-1].active=false
+  expect(mods()).toEqual([40,20,0,-10,-30])
+})
+
 it('связывает конкретный запас и сохраняет исходные поля без повторного начисления',()=>{
   const base=example()
   const c=withAmmo(base,0,'1')

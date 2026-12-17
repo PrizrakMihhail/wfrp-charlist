@@ -4,10 +4,11 @@ import {changeCareer,changePrice,destinations,paths,pathKeys,progress,type Path}
 import {useContent} from './content'
 import {kinds,type Kind} from './experience'
 import {Panel,Modal,Form,field,type SheetProps} from './ui'
+import {compareTransition,type PurchaseTarget} from './planner'
 import './career.css'
 
-type Props=Pick<SheetProps,'c'|'save'>
-function CareerDialog({c,save,state,close}:Props & {state:ReturnType<typeof progress>;close:()=>void}){
+type Props=Pick<SheetProps,'c'> & PurchaseTarget
+export function CareerDialog({c,save,plan,state,close}:Props & {state:ReturnType<typeof progress>;close:()=>void}){
   const content=useContent()
   const available=pathKeys.filter(p=>destinations(state,p,content).length)
   const [path,setPath]=useState<Path>(available[0])
@@ -23,8 +24,10 @@ function CareerDialog({c,save,state,close}:Props & {state:ReturnType<typeof prog
   const {base,extra,total}=changePrice(state,path,job.group)
   const cost=gratis?0:total
   const left=c.xp-c.spentXP-cost
-  return <Modal title="Смена карьеры" close={close} wide>
-    <Form close={close} disabled={left<0} label={cost?'Перейти за '+cost+' опыта':'Перейти бесплатно'} submit={data=>{
+  const comparison=plan&&!gratis&&!state.complete&&compareTransition(c,state,path,job.group)
+  return <Modal title={plan?'Запланировать переход':'Смена карьеры'} close={close} wide>
+    <Form close={close} disabled={!plan&&left<0} label={plan?'Добавить в план':cost?'Перейти за '+cost+' опыта':'Перейти бесплатно'} submit={data=>{
+      if(plan) return plan({kind:'transition',path,id:rank.id,free:gratis,comment:field(data,'comment')})
       save(changeCareer(c,path,rank.id,gratis,field(data,'comment'),content))
     }}>
       <label>Вариант перехода<select value={path} onChange={e=>{
@@ -53,13 +56,15 @@ function CareerDialog({c,save,state,close}:Props & {state:ReturnType<typeof prog
         {state.level&&<span>{state.complete?'Ступень завершена':'Ступень не завершена'} · {gratis?'бесплатно':base+' опыта'+(extra?' + 100 за смену класса':'')}</span>}
         <strong className={left<0?'error':''}>{left<0?'Не хватает опыта · '+(-left):'Свободный опыт · '+(c.xp-c.spentXP)+' → '+left}</strong>
       </div>
+      {comparison&&<p className="hint">Переход сейчас — {comparison.now} опыта. Если сначала завершить ступень, потребуется примерно {comparison.total} на повышения и {comparison.after} на переход. Всего {comparison.combined} опыта.</p>}
       {total>0&&<label><input type="checkbox" checked={gratis} onChange={e=>setGratis(e.target.checked)}/>Бесплатно</label>}
       <label>Комментарий (необязательно)<textarea name="comment" maxLength={20000}/></label>
     </Form>
   </Modal>
 }
 
-export function CareerPanel({c,save,train}:Props & {train:(kind:Kind,name:string)=>void}){
+export function CareerPanel(props:Props & {train:(kind:Kind,name:string)=>void}){
+  const {c,plan,train}=props
   const [changing,setChanging]=useState(false)
   const state=progress(c)
   const {career,level,target,stats,skills,talents,statCount,skillCount,talentCount,complete,ranks}=state
@@ -75,7 +80,7 @@ export function CareerPanel({c,save,train}:Props & {train:(kind:Kind,name:string
       </button>)}</div>
     </section>
   }
-  return <Panel title="Карьерный путь" icon={Route} className="career-panel">
+  return <Panel title={plan?'Карьера по плану':'Карьерный путь'} icon={Route} className="career-panel">
     {career&&level?<><h3>{career.name}</h3>
       <p className="hint">{career.group} · {level.status}</p>
       <ol>{[1,2,3,4].map(tier=><li key={tier} aria-current={tier===level.tier?'step':undefined}>
@@ -85,15 +90,15 @@ export function CareerPanel({c,save,train}:Props & {train:(kind:Kind,name:string
       <div className="career-price"><strong>{complete?'Ступень завершена':'Ступень не завершена'}</strong>
         <span>Обычный переход · {complete?100:200} опыта</span></div>
     </>:<p>Для расчёта прогресса выберите карьеру из справочника.</p>}
-    <button className="outline full" onClick={()=>setChanging(true)}><ArrowRightLeft/>{level?'Сменить карьеру или ступень':'Выбрать карьеру'}</button>
-    {!!history?.length&&<details className="career-details"><summary>История переходов · {history.length}</summary>
+    {!plan&&<button className="outline full" onClick={()=>setChanging(true)}><ArrowRightLeft/>{level?'Сменить карьеру или ступень':'Выбрать карьеру'}</button>}
+    {!plan&&!!history?.length&&<details className="career-details"><summary>История переходов · {history.length}</summary>
       {history.map((e,i)=><p key={i}>{e.date} · {e.title}</p>)}</details>}
     {level&&<>
-      <p className="hint">Для завершения нужно по {target} повышений во всех карьерных характеристиках и любых восьми навыках, а также один талант этой ступени. Нажмите на строку для прокачки.</p>
+      <p className="hint">Для завершения нужно по {target} повышений во всех карьерных характеристиках и любых восьми навыках, а также один талант этой ступени. {plan?'Нажмите на строку, чтобы добавить повышение в план.':'Нажмите на строку для прокачки.'}</p>
       {section('stat',statCount,stats.length)}
       {section('skill',skillCount,8)}
       {section('talent',talentCount,1)}
     </>}
-    {changing&&<CareerDialog c={c} save={save} state={state} close={()=>setChanging(false)}/>}
+    {changing&&<CareerDialog {...props} state={state} close={()=>setChanging(false)}/>}
   </Panel>
 }

@@ -1,6 +1,7 @@
 import {useContent,defaults} from './content'
 import { StartingGearFields } from './StartingGearFields'
 import { collectGear } from './startingGear'
+import {record,today} from './experience'
 import { useState } from 'react'
 import { careerInfo, catalogue4, names4, splitSkills } from './fourth'
 import { fourthKeys, recalc, resourceLimits, type Character, type Skill } from './model'
@@ -77,7 +78,13 @@ export function finishCreation(c:Character,data:FormData,missing?:string[],conte
   const items=collectGear(c.fourth!.levelId,data,gaps,content)
   if(!missing && gaps.length) throw new Error(gaps.join('. '))
   missing?.push(...gaps)
-  const updated={...c,talents,skills,stats,items:[...c.items,...items]}
+  const starting=[
+    ...availableStats(c).filter(k=>stats[k]!.advances).map(k=>names4[k][1]+' +'+stats[k]!.advances),
+    ...skills.map(s=>s.name+' +'+s.level),...talents.map(t=>t.name),
+  ]
+  const base=starting.length?record(c,{kind:'bonus',date:today(),amount:0,title:'Стартовые повышения',
+    source:'start',levelId:c.fourth!.levelId,comment:starting.join(', ')}):c
+  const updated={...base,talents,skills,stats,items:[...c.items,...items]}
   const limits=resourceLimits(updated)
   return recalc({...updated,fortune:limits.fortune,fourth:{...c.fourth!,resolve:limits.resolve}},true)
 }

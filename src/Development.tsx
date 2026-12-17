@@ -5,7 +5,8 @@ import { progress, changePrice } from './career'
 import { Award, BookOpen, Plus, TrendingUp } from 'lucide-react'
 import { type Character } from './model'
 import { careerInfo } from './fourth'
-import { advance, canSpecialize, choices, journal, kinds, modes, price, record, today, type Entry, type Mode, type Kind } from './experience'
+import { advance, canSpecialize, choices, journal, kinds, modes, price, record, sourceText, today, type Entry, type Mode, type Kind } from './experience'
+import { costDetails,type PurchaseTarget } from './planner'
 import { Edit, field, Form, Modal, num, Panel, type SheetProps } from './ui'
 
 type Props = Pick<SheetProps,'c'|'save'>
@@ -20,7 +21,7 @@ function LogForm({c,save,index,close}:Props & {index:number;close:()=>void}) {
   const title = old ? 'Изменить запись' : expense ? 'Записать расход' : 'Добавить опыт'
   return <Modal title={title} close={close}>
     <Form close={close} label={old ? 'Сохранить' : title} submit={form=>{
-      const entry:Entry = { transition:old?.transition, kind:old?.kind ?? (expense?'expense':'income'), title:old?.title ?? (expense?'Расход опыта':'Получение опыта'),
+      const entry:Entry = { ...old, kind:old?.kind ?? (expense?'expense':'income'), title:old?.title ?? (expense?'Расход опыта':'Получение опыта'),
         date:field(form,'date'), amount:fixed ? old.amount : num(form,'amount'), comment:field(form,'comment') }
       save(record(c,entry,index))
     }}>
@@ -29,7 +30,7 @@ function LogForm({c,save,index,close}:Props & {index:number;close:()=>void}) {
         <label>Опыт<input type="number" name="amount" required min={old?0:1} max={999999} defaultValue={old?.amount} readOnly={fixed} /></label>
         <label>Дата<input type="date" name="date" required defaultValue={old?.date ?? today()} /></label>
       </div>
-      <Comment value={old?.comment}/>
+      {old?.standardCost!==undefined?<label>Обоснование цены<textarea name="comment" required maxLength={20000} defaultValue={old.comment}/></label>:<Comment value={old?.comment}/>}
     </Form>
   </Modal>
 }
@@ -82,6 +83,7 @@ export function Experience({c,save,open}:Props & {open?:()=>void}) {
         <div className="entry" key={i}>
           <button className="description" onClick={()=>edit(i)}>
             <b>{e.title}</b><small>{e.date.split('-').reverse().join('.')}</small>
+            {c.fourth&&sourceText(e)&&<small>{sourceText(e)}</small>}
             {e.comment && <span>{e.comment}</span>}
           </button>
           <strong className={e.kind==='income'?'success':''}>{e.kind==='bonus'?'Бесплатно':(e.kind==='income'?'+':'−')+e.amount}</strong>
@@ -92,7 +94,7 @@ export function Experience({c,save,open}:Props & {open?:()=>void}) {
   </>
 }
 
-export function Training({c,save,close,initial}:Props & {close:()=>void;initial?:{kind:Kind;name:string}}) {
+export function Training({c,save,plan,close,initial}:PurchaseTarget & {c:Character;close:()=>void;initial?:{kind:Kind;name:string}}) {
   const [gratis,setGratis]=useState(false)
   const [mode,setMode] = useState<Mode>(c.fourth?.levelId?'career':'outside')
   const [kind,setKind] = useState<Kind>(initial?.kind??'stat')
@@ -109,7 +111,7 @@ export function Training({c,save,close,initial}:Props & {close:()=>void;initial?
   const maxed = item?.max!==undefined && item.level+count>item.max
   const special = item && canSpecialize(kind,item)
   function reset() { select('');setSteps('1');setMessage('') }
-  return <Modal title="Прокачка" close={close} wide><div className="training">
+  return <Modal title={plan?'Запланировать повышение':'Прокачка'} close={close} wide><div className="training">
     <p className="hint">{level ? c.career+' · '+level.tier+'. '+level.name : 'Для карьерных повышений выберите ступень в карьерном пути.'}</p>
     <div className="options">{(Object.keys(modes) as Mode[]).filter(m=>m!=='bonus').map(m=>
       <button key={m} aria-pressed={mode===m} onClick={()=>{setMode(m);reset()}}>{modes[m]}</button>)}</div>
@@ -126,6 +128,11 @@ export function Training({c,save,close,initial}:Props & {close:()=>void;initial?
       try {
         const specialization = field(data,'special')
         const target = specialization ? item.name.split(' (')[0]+' ('+specialization+')' : item.name
+        if(plan){
+          plan({kind,name:item.name,target,steps:count,mode:gratis?'bonus':mode,comment:field(data,'comment')})
+          close()
+          return
+        }
         const updated = advance(c,kind,item,count,gratis?'bonus':mode,field(data,'comment'),target)
         save(updated)
         const note = event.currentTarget.elements.namedItem('comment') as HTMLTextAreaElement
@@ -143,13 +150,14 @@ export function Training({c,save,close,initial}:Props & {close:()=>void;initial?
         <label>Число повышений<input type="number" min="1" max={999-item.level} value={steps} required onChange={e=>{setSteps(e.target.value);setMessage('')}}/></label>
         <div className="advance-cost">Повышения {item.level} → {item.level+count}<strong>{cost} опыта</strong></div>
       </div>
+      {plan&&!gratis&&count>0&&count<=999&&<p className="hint">Расчёт · {costDetails(kind,item.level,count,mode)} = {cost} опыта</p>}
       <Comment/>
       {maxed && <p className="hint">Максимум таланта — {item.max}.{gratis?' Бесплатное повышение превысит предел.':''}</p>}
       <p className={cost>free?'error':'hint'}>{cost>free?'Не хватает опыта — '+(cost-free):'Останется свободного опыта — '+(free-cost)}</p>
-      <button className="primary full" disabled={cost>free || (maxed && !gratis)}>{gratis?'Повысить бесплатно':'Повысить за '+cost+' опыта'}</button>
+      <button className="primary full" disabled={(!plan&&cost>free) || (maxed && !gratis)}>{plan?'Добавить в план':gratis?'Повысить бесплатно':'Повысить за '+cost+' опыта'}</button>
     </form> : <p>Нет доступных повышений в этой категории.</p>)}
     {message && <p role="status">{message}</p>}
-    <button className="outline full" onClick={close}>Готово</button>
+    <button className="outline full" onClick={close}>{plan?'Отмена':'Готово'}</button>
   </div></Modal>
 }
 

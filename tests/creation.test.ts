@@ -32,6 +32,7 @@ it('создаёт валидный лист каждого народа с бе
     expect(result.talents.some(t=>t.name.includes('Случайный талант'))).toBe(false)
     expect(result.stats.ws.advances).toBe(5)
     expect(result.spentXP).toBe(0)
+    expect(result.xpLog?.at(-1)).toMatchObject({source:'start',amount:0,kind:'bonus'})
     expect(result.wounds).toBe(result.maxWounds)
     expect(c.stats.ws.advances).toBe(0)
   }

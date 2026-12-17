@@ -1,5 +1,5 @@
 import {careerInfo} from './fourth'
-import {choices,record,today} from './experience'
+import {choices,purchase,today,type PurchaseOptions} from './experience'
 import {allowed,defaults} from './content'
 import type {Character} from './model'
 import careers from './data/4e/careers.json'
@@ -57,7 +57,7 @@ export function changePrice(state:State,path:Path,group:string){
   return {base,extra,total:base+extra}
 }
 
-export function changeCareer(c:Character,path:Path,id:number,free:boolean,comment:string,content=defaults){
+export function changeCareer(c:Character,path:Path,id:number,free:boolean,comment:string,content=defaults,options:PurchaseOptions={}){
   const state=progress(c)
   const option=destinations(state,path,content).find(row=>row.ranks.some(l=>l.id===id))
   if(!c.fourth||!option) throw new Error('Проверьте выбранную карьеру и ступень.')
@@ -69,7 +69,8 @@ export function changeCareer(c:Character,path:Path,id:number,free:boolean,commen
   const before=state.level?describe(c.career,state.level):c.career||'Без карьеры'
   const after=state.career?.id===job.id?rank.tier+'. '+rank.name:describe(job.name,rank)
   const title=paths[path]+' · '+before+' → '+after
-  return record({...c,career:job.name,fourth:{...c.fourth,levelId:id}},{
+  return purchase({...c,career:job.name,fourth:{...c.fourth,levelId:id}},{
+    source:'transition',levelId:c.fourth.levelId,
     title,amount,date:today(),comment,kind:amount?'advance':'bonus',transition:{from:c.fourth.levelId,to:id}
-  })
+  },options)
 }

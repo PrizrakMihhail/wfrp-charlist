@@ -3,6 +3,7 @@ import { ClassicSheet } from './ClassicSheet'
 import { Personal, PlayerSheet } from './Player'
 import { Development } from './Development'
 import {Settings,type SheetView} from './Settings'
+import {PlannerPage} from './PlannerPage'
 import {ContentContext,contentKey,readContent} from './content'
 import { Settings as SettingsIcon, TrendingUp } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -80,7 +81,7 @@ export function App() {
     return ()=>window.removeEventListener('hashchange',route)
   },[])
   function leaveSheet(){
-    if(!['#sheet','#settings'].includes(location.hash)) return
+    if(!['#sheet','#settings','#planner'].includes(location.hash)) return
     history.replaceState(history.state,'',location.pathname+location.search)
     setPage('')
     window.scrollTo(0,0)
@@ -112,7 +113,7 @@ export function App() {
   }
   const visibleTabs=tabs.filter(([id])=>edition===4||id!=='reference')
   const swipe=useTabSwipe(step=>{
-    if(!c||menu||dialog||page==='#sheet'||page==='#settings') return
+    if(!c||menu||dialog||page==='#sheet'||page==='#settings'||page==='#planner') return
     const index=visibleTabs.findIndex(([id])=>id===tab)
     const next=visibleTabs[index+step]
     if(index>=0&&next) navigate(next[0])
@@ -221,7 +222,11 @@ export function App() {
           <img src="./crest.svg" width="100" alt="" />
           <h1>Мои персонажи · {edition}e</h1>
           <div className="button-row">{create}{upload}</div>{copyLocal}
-        </div> : page==='#settings' && c.fourth ?
+        </div> : page==='#planner' && c.fourth ?
+          <PlannerPage key={c.id} {...props} owner={owner} close={leaveSheet} done={()=>{
+            navigate('development')
+            setToast('План применён. Покупки добавлены в журнал опыта.')
+          }}/> : page==='#settings' && c.fourth ?
           <Settings key={c.id} {...props} close={leaveSheet} view={sheetView} apply={(view,options)=>{
             chooseSheetView(view)
             setContent(options)
@@ -257,6 +262,7 @@ export function App() {
                   <button onClick={() => show('new')}><Plus />Новый персонаж</button>
                   <button onClick={() => saveFile(c)}><Download />Экспорт JSON</button>
                   <button onClick={() => file.current?.click()}><FileUp />Импорт JSON</button>
+                  {c.fourth&&<button onClick={()=>{location.hash='planner'}}><TrendingUp/>Планировщик прокачки</button>}
                   {c.fourth&&<button onClick={()=>{location.hash='settings'}}><SettingsIcon/>Настройки</button>}
                   <button className="danger" disabled={pending.some(p => p.sheet.id === c.id)} onClick={() => show('delete')}><Trash2 />Удалить персонажа</button>
                 </div>}

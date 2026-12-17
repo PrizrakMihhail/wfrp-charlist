@@ -1,0 +1,39 @@
+.planner {padding-block:22px 48px;overflow-wrap:anywhere}
+.planner-heading,.plan-title,.plan-controls,.plan-actions {display:flex;align-items:center;gap:10px}
+.planner-heading,.plan-title {justify-content:space-between}
+.planner-heading {flex-wrap:wrap;font-size:14px;color:var(--faint)}
+.planner h1 {margin:16px 0 6px;font-size:clamp(30px,4vw,44px)}
+.planner-columns {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);align-items:start;gap:16px;margin-top:18px}
+.plan-stack {display:grid;gap:14px;min-width:0}
+.plan-draft .panel-title {flex-wrap:wrap}
+.plan-budget {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;background:#bd924614;border-block:1px solid var(--edge);padding-block:12px}
+.plan-budget>div {font-size:13px;font-variant-numeric:tabular-nums}
+.plan-budget>div+div {border-left:1px solid var(--edge)}
+.plan-budget b {display:block;font:700 26px/1.2 var(--title)}
+.plan-budget div:not(.error) b,.plan-title strong,.plan-ready,.plan-compare strong {color:var(--gold)}
+.plan-actions {margin:14px 0;flex-wrap:wrap}
+.plan-actions button {flex:auto;padding-inline:10px}
+.plan-steps {list-style:none;padding:0;margin:0;font-size:14px}
+.plan-steps li {border-top:1px solid var(--edge);padding:10px 0}
+.plan-title {align-items:baseline}
+.plan-title strong {font-size:18px;white-space:nowrap}
+.plan-steps small {display:block;margin-top:4px;color:var(--faint);font-size:13px}
+.plan-steps p {margin:4px 0;white-space:pre-wrap}
+.plan-controls {justify-content:flex-end;gap:5px;margin-top:4px}
+.plan-controls .quiet {margin-right:auto;font-size:13px;text-align:left}
+.plan-controls button {min-height:38px}
+.plan-compare {display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:14px}
+.plan-compare>:nth-child(even) {text-align:right}
+.plan-compare strong {font-size:18px;border-top:1px solid var(--edge);padding-top:8px}
+.planner .career-details {margin-top:8px}
+@media(max-width:900px){
+  .planner-columns {grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:480px){
+  .plan-actions {gap:6px}
+  .plan-actions button {font-size:13px;padding-inline:6px;gap:5px}
+  .plan-budget>div {font-size:12px}
+  .plan-budget b {font-size:22px}
+  .plan-controls .quiet svg {display:none}
+  .plan-title {flex-wrap:wrap;gap:4px}
+}

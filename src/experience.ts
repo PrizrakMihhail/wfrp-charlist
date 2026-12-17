@@ -16,6 +16,7 @@ export function journal(c: Character): Entry[] {
   return rows
 }
 export function record(c: Character, entry: Entry, index = -1): Character {
+  if(entry.standardCost!==undefined&&!entry.comment.trim()) throw new Error('Поясните изменение цены в комментарии.')
   const xpLog = [...journal(c)]
   if (index < 0) xpLog.push(entry)
   else {
@@ -37,6 +38,25 @@ export function record(c: Character, entry: Entry, index = -1): Character {
 export type Kind = 'stat' | 'skill' | 'talent'
 export type Mode = 'career' | 'outside' | 'training' | 'bonus'
 export const modes = { career:'По карьере', outside:'Вне карьеры', training:'Обучение', bonus:'Бесплатно' }
+export function sourceText(entry:Entry) {
+  if(entry.kind!=='advance'&&entry.kind!=='bonus') return ''
+  const {career,level}=careerInfo(entry.levelId??0)
+  const sources={...modes,start:'При создании',transition:'Переход'}
+  return [entry.source?sources[entry.source]:'Источник не указан',
+    career&&level?career.name+' · '+level.tier+'. '+level.name:entry.levelId===0?'Без карьеры':'Карьера не указана',
+    entry.standardCost!==undefined?'По решению ведущего вместо '+entry.standardCost+' опыта':''].filter(Boolean).join(' · ')
+}
+export type PurchaseOptions={preview?:boolean;customCost?:number}
+// Only projections may exceed the current budget. The real journal always goes through record().
+export function purchase(c:Character,entry:Entry,{preview,customCost}:PurchaseOptions){
+  if(customCost!==undefined){
+    if(!entry.comment.trim()) throw new Error('Поясните изменение цены в комментарии.')
+    if(!Number.isInteger(customCost)||customCost<0||customCost>999999) throw new Error('Проверьте согласованную цену.')
+    entry={...entry,standardCost:entry.amount,amount:customCost,kind:customCost?'advance':'bonus'}
+  }
+  if(!preview) return record(c,entry)
+  return {...c,spentXP:c.spentXP+entry.amount,xpLog:[...journal(c),entry]}
+}
 export const kinds = { stat:'Характеристики', skill:'Навыки', talent:'Таланты' }
 export type Choice = { name:string; level:number; career:boolean; key?:Attribute; skill?:Skill; max?:number }
 const rates = {
@@ -54,6 +74,9 @@ export function price(kind:Kind, level:number, steps:number, mode:Mode) {
 
 const norm = (name:string) => name.trim().toLowerCase().replaceAll('ё','е')
 const base = (name:string) => norm(name.split(' (')[0])
+// Keep the first template for a base name, including when a draft is replayed many times.
+const talentCaps=new Map([...talents].reverse().map(t=>[base(t.name),t.max]))
+const skillTemplates=new Map([...catalogue4].reverse().map(s=>[base(s.name),s]))
 export function canSpecialize(kind:Kind, item:Choice) {
   if (item.level || kind==='stat') return false
   if (/\((люб|на выбор)/i.test(item.name)) return true
@@ -61,7 +84,7 @@ export function canSpecialize(kind:Kind, item:Choice) {
   return item.name.includes('(') && talents.some(t=>t.name===item.name)
 }
 function talentMax(c:Character, name:string) {
-  const cap = talents.find(t => base(t.name) === base(name))?.max
+  const cap = talentCaps.get(base(name))
   if (!cap || cap === 'Нет') return
   if (Number(cap)) return Number(cap)
   return cap.split(' + ').reduce((n,part) => {
@@ -96,7 +119,7 @@ export function choices(c:Character, kind:Kind):Choice[] {
       (base(s) === base(name) && name.includes(' (') && /\((люб|на выбор)/i.test(s)))
     if (kind === 'skill') {
       const known = c.skills.find(s=>norm(s.name)===norm(name))
-      const template = catalogue4.find(s=>base(s.name)===base(name))
+      const template = skillTemplates.get(base(name))
       if (known || template) rows.push({ name, career:allowed, level:known?.level ?? 0,
         skill:known ?? { ...template!, name, level:0 } })
     } else {
@@ -107,7 +130,7 @@ export function choices(c:Character, kind:Kind):Choice[] {
   return rows.sort((a,b)=>a.name.localeCompare(b.name,'ru'))
 }
 
-export function advance(c:Character, kind:Kind, choice:Choice, steps:number, mode:Mode, comment:string, customName = '') {
+export function advance(c:Character, kind:Kind, choice:Choice, steps:number, mode:Mode, comment:string, customName = '', options:PurchaseOptions={}) {
   if (!c.fourth || (mode === 'career' && !choice.career) || (mode === 'outside' && choice.career))
     throw new Error('Проверьте доступность повышения.')
   const name = customName.trim() || choice.name
@@ -118,8 +141,8 @@ export function advance(c:Character, kind:Kind, choice:Choice, steps:number, mod
   if (mode !== 'bonus' && choice.max !== undefined && next > choice.max)
     throw new Error('Достигнут максимум таланта. Превысить его можно только по решению мастера.')
   const amount = price(kind,choice.level,steps,mode)
-  const updated = record(c,{ kind:mode==='bonus'?'bonus':'advance', amount, comment, date:today(),
-    title:modes[mode]+' · '+name+' · '+choice.level+' → '+next })
+  const updated = purchase(c,{ kind:mode==='bonus'?'bonus':'advance', amount, comment, date:today(),
+    source:mode,levelId:c.fourth.levelId,title:modes[mode]+' · '+name+' · '+choice.level+' → '+next },options)
   if (kind==='stat' && choice.key) {
     updated.stats = { ...c.stats, [choice.key]:{ ...c.stats[choice.key], advances:next } }
   } else if (kind==='skill' && choice.skill) {

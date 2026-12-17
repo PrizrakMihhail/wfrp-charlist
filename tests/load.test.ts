@@ -3,7 +3,34 @@ import { exampleFourth } from './fixtures'
 import {loadStatus,current,skillTarget,exportJSON,importJSON} from '../src/model'
 import {assignBag,itemLoad,unpack} from '../src/load'
 import {fromBook} from '../src/gear'
+import {changeQuantity} from '../src/InventoryList'
 import items from '../src/data/4e/items.json'
+
+it('меняет количество в выбранной строке и снимает пустой контейнер',()=>{
+  const c=exampleFourth()
+  c.coinBag='bag'
+  c.items=[
+    {name:'Сумка',notes:'',weight:1,quantity:1,capacity:4,bagId:'bag',equipped:true},
+    {name:'Запас',notes:'',weight:2,quantity:2,packedIn:'bag'},
+  ]
+  const next=changeQuantity(c,1,5)
+  expect(next.items[1].packedIn).toBe('bag')
+  expect(loadStatus(next).rows[1].raw).toBe(10)
+  const empty=changeQuantity(next,0,0)
+  expect(empty.items[0].equipped).toBe(false)
+  expect(empty.coinBag).toBeUndefined()
+  expect(empty.items[1].packedIn).toBeUndefined()
+  expect(c.items[1].quantity).toBe(2)
+  for(const n of [-1,1.2,NaN,1000000]) expect(()=>changeQuantity(c,1,n)).toThrow()
+})
+
+it('сбрасывает выбор боеприпасов только при исчерпании запаса',()=>{
+  const c=exampleFourth()
+  c.items=[{name:'Лук',notes:'',weight:1,quantity:1,ammoRef:'a'},
+    {name:'Стрела',notes:'',weight:0,quantity:2,ammoId:'a'}]
+  expect(changeQuantity(c,1,1).items[0].ammoRef).toBe('a')
+  expect(changeQuantity(c,1,0).items[0].ammoRef).toBeUndefined()
+})
 
 function example(){
   const c=exampleFourth()

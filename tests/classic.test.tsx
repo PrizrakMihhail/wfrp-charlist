@@ -1,8 +1,36 @@
 import {it,expect} from 'vitest'
 import {renderToStaticMarkup} from 'react-dom/server'
 import {ClassicSheet} from '../src/ClassicSheet'
+import {PlayerSheet} from '../src/Player'
+import {changeResource,labels} from '../src/SheetCounter'
 import { exampleFourth } from './fixtures'
 import {protection} from '../src/gear'
+
+it('показывает счётчики ресурсов и вещей на обоих листах',()=>{
+  const c=exampleFourth()
+  c.items.push({name:'Дротик',category:'ranged',equipped:true,quantity:3,weight:0,notes:''})
+  for(const Sheet of [ClassicSheet,PlayerSheet]){
+    const html=renderToStaticMarkup(<Sheet c={c} save={()=>{}} roll={()=>{}}/>)
+    for(const label of Object.values(labels)) expect(html).toContain('aria-label="'+label+' +1"')
+    for(const item of c.items) expect(html).toContain('aria-label="Количество · '+item.name+' −1"')
+  }
+})
+
+it('ограничивает ресурсы и учитывает таланты при изменении максимумов',()=>{
+  const c=exampleFourth()
+  c.fate=3
+  c.fortune=3
+  c.fourth!.resilience=2
+  c.fourth!.resolve=2
+  expect(changeResource(c,'resilience',1).fourth!.resolve).toBe(1)
+  expect(c.fourth!.resolve).toBe(2)
+  expect(changeResource(c,'advantage',5).fourth!.advantage).toBe(5)
+  expect(()=>changeResource(c,'advantage',-1)).toThrow()
+  expect(()=>changeResource(c,'wounds',c.maxWounds+1)).toThrow()
+  expect(()=>changeResource(c,'fortune',4)).toThrow()
+  c.talents.push({name:'Фортуна',rank:1,notes:''})
+  expect(changeResource(c,'fate',1).fortune).toBe(2)
+})
 
 it('выводит данные персонажа и экипировки в двух частях классического листа',()=>{
   const c=exampleFourth()

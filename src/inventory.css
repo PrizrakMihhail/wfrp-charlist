@@ -25,7 +25,10 @@
 .pack-row.worn { background:linear-gradient(90deg,#c59b5417,transparent);box-shadow:inset 2px 0 #b59660 }
 .pack-row button[aria-pressed=true] { color:#efc37c;background:#c1964d20 }
 .pack-row .icon { flex:none }
-.pack-summary { flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) 54px 60px minmax(65px,18%);gap:8px;padding:5px 8px;text-align:left;align-items:center;color:#cdc6ba;font-size:13px;font-weight:500;overflow-wrap:anywhere }
+.pack-summary { flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) 60px minmax(65px,22%);gap:8px;padding:5px 8px;text-align:left;align-items:center;color:#cdc6ba;font-size:13px;font-weight:500;overflow-wrap:anywhere }
+.pack-count {display:flex;align-items:center;border:1px solid var(--edge);border-radius:6px}
+.pack-count button {width:34px;height:36px;color:var(--gold)}
+.pack-count input[type=text] {width:62px;padding:3px 1px;text-align:center;min-height:34px;font-size:16px;font-variant-numeric:tabular-nums;border:0}
 .pack-summary b {color:#f3e5cd;font-size:14px}
 .pack-summary small,.item-heading small { display:block;color:var(--faint);font-size:12px }
 .pack-summary:hover b { color:var(--gold) }
@@ -71,7 +74,10 @@
 .zone-state button {width:32px;height:32px;border:1px solid var(--edge);border-radius:5px;color:var(--gold)}
 .zone-state b { min-width:46px;text-align:center }
 @media(max-width:680px){
-.pack-summary {grid-template-columns:auto auto 1fr;gap:3px 9px;font-size:12px}
+.pack-row:has(.pack-count) {flex-wrap:wrap;padding-bottom:7px}
+.pack-count {margin-right:auto;margin-left:6px}
+.pack-count button {width:40px;height:40px}
+.pack-summary {flex-basis:100%;grid-template-columns:auto 1fr;gap:3px 9px;font-size:12px}
 .pack-summary span:first-child {grid-column:1/-1}
 .pack-summary small {display:inline;margin-left:6px}
 .pack-summary span:last-child{text-align:right}

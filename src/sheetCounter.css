@@ -1,0 +1,16 @@
+.sheet-counter {display:inline-flex;align-items:center;gap:3px;white-space:nowrap;vertical-align:middle;font-variant-numeric:tabular-nums;position:relative}
+:is(.classic,.folio) .sheet-counter button {display:inline-grid;place-items:center;min-width:28px;min-height:32px;padding:0;background:#74342b12;border-radius:4px;text-decoration:none;font-size:17px}
+:is(.classic,.folio) .sheet-counter input[type=text] {min-height:30px;padding:0;border:0;border-bottom:1px dotted currentColor;border-radius:0;background:transparent;color:inherit;text-align:center;font:inherit;font-weight:bold}
+.sheet-counter small[role=alert] {position:absolute;top:100%;left:0;background:#fff5da;color:#842410;padding:4px;z-index:2}
+.counter-print {display:none}
+@media screen {
+  .classic dl:has(.sheet-counter) {grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}
+  .folio .paper-steps {grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+  .folio .paper-steps>div {display:flex;flex-wrap:wrap}
+}
+@media print {
+  .classic .resource-editor {display:none}
+  :is(.classic,.folio) .sheet-counter :is(input,button,small) {display:none}
+  .counter-print {display:inline}
+  .sheet-counter {display:inline}
+}

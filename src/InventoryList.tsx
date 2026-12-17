@@ -1,8 +1,9 @@
 import { loadStatus } from './model'
 import { Qualities } from './Qualities'
 import { useState } from 'react'
-import { Backpack, Shield, Shirt, Swords } from 'lucide-react'
-import { damageText, reachText, selectedAmmo, combinedFeatures, categories, gear, isWorn, weapon, zoneAP, type Item } from './gear'
+import { Backpack, Shield, Shirt, Swords, Minus, Plus } from 'lucide-react'
+import { damageText, reachText, selectedAmmo, combinedFeatures, categories, gear, isWorn, weapon, zoneAP, forgetAmmo, type Item } from './gear'
+import { unpack } from './load'
 import { zones } from './library'
 import { Edit, Modal, type SheetProps } from './ui'
 import './inventory.css'
@@ -40,6 +41,35 @@ export function ItemCard({item:t,close,c}:{item:Item;c?:SheetProps['c'];close:()
   </Modal>
 }
 
+export function changeQuantity(c:SheetProps['c'],index:number,quantity:number){
+  if(!Number.isInteger(quantity)||quantity<0||quantity>999999) throw new Error('Введите целое число от 0 до 999999.')
+  const items=[...c.items]
+  const item=items[index]
+  items[index]={...item,quantity,...(quantity===0?{equipped:false}:{})}
+  const next={...c,items}
+  return quantity?next:unpack(forgetAmmo(next,item.ammoId),item.bagId)
+}
+
+function Quantity({item,change}:{item:Item;change:(n:number)=>void}){
+  const [draft,setDraft]=useState<string>()
+  const {name,quantity}=item
+  return <div className="pack-count">
+    <button aria-label={'Уменьшить количество · '+name} disabled={!quantity} onClick={()=>change(quantity-1)}><Minus size={16}/></button>
+    <input aria-label={'Количество · '+name} type="text" inputMode="numeric" value={draft??String(quantity)}
+      onFocus={e=>e.currentTarget.select()} onChange={e=>setDraft(e.target.value)}
+      onKeyDown={e=>{
+        if(e.key==='Escape'){setDraft(undefined);e.currentTarget.value=String(quantity)}
+        if(e.key==='Enter'||e.key==='Escape') e.currentTarget.blur()
+      }}
+      onBlur={e=>{
+        const value=e.currentTarget.value.trim()
+        setDraft(undefined)
+        if(value&&value!==String(quantity)) change(/^\d+$/.test(value)?Number(value):NaN)
+      }}/>
+    <button aria-label={'Увеличить количество · '+name} disabled={quantity>=999999} onClick={()=>change(quantity+1)}><Plus size={16}/></button>
+  </div>
+}
+
 export function InventoryList({c,save,edit}:Pick<SheetProps,'c'|'save'> & {edit:(index:number)=>void}){
   const [view,setView]=useState<number>()
   const [error,setError]=useState('')
@@ -64,8 +94,12 @@ export function InventoryList({c,save,edit}:Pick<SheetProps,'c'|'save'> & {edit:
         <button className="pack-summary" onClick={()=>setView(i)}>
           <span><b>{t.name}</b><small>{categoryName(t)}{row.bag>=0&&' · Внутри: '+c.items[row.bag].name}
             {row.space>0&&<span className={row.used>row.space?'error':''}> · Заполнено {row.used} / {row.space}{row.used>row.space?' · Переполнено':''}</span>}</small></span>
-          <span>{t.quantity} шт.</span><span title={'За единицу: '+t.weight+' · До упаковки: '+row.raw}>Вес {row.net}</span><span>{t.price||'—'}</span>
+          <span title={'За единицу: '+t.weight+' · До упаковки: '+row.raw}>Вес {row.net}</span><span>{t.price||'—'}</span>
         </button>
+        <Quantity item={t} change={n=>{
+          try {save(changeQuantity(c,i,n));setError('')}
+          catch(e){setError(e instanceof Error?e.message:'Не удалось сохранить количество.')}
+        }}/>
         <button className="icon" title={action} aria-label={action} aria-pressed={worn} disabled={!t.quantity} onClick={()=>toggle(t,i)}><Shirt size={18}/></button>
         <Edit what={'предмет «'+t.name+'»'} onClick={()=>edit(i)}/>
       </div>

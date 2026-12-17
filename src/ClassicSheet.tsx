@@ -1,3 +1,4 @@
+import {SheetCounter} from './SheetCounter'
 import {AmmoButton} from './Ammo'
 import {combinedFeatures,selectedAmmo} from './gear'
 import {RangeValue} from './Range'
@@ -59,9 +60,6 @@ export function ClassicSheet({c,roll,save}:SheetProps){
       s.name,names4[s.stat][0],s.level,check(s.name,skillTarget(c,s))
     ])}/></Block>
   }
-  function resource(value:string|number){
-    return <button aria-haspopup="dialog" className="test-value" onClick={()=>open(<Resources c={c} save={save} close={close}/>)}>{value}</button>
-  }
   const load=loadStatus(c)
   const all=c.items.map((t,i)=>({...gear(t),index:i,net:load.rows[i].net}))
   const arms=all.filter(t=>weapon(t)&&isWorn(t))
@@ -94,7 +92,8 @@ export function ClassicSheet({c,roll,save}:SheetProps){
               ]}/>
             </Block>
             <Block title="Ресурсы">
-              <Fields values={{Судьба:c.fate,Удача:resource(c.fortune),Упорство:f.resilience,Решимость:resource(f.resolve)}}/>
+              <button className="resource-editor" aria-haspopup="dialog" onClick={()=>open(<Resources c={c} save={save} close={close}/>)}>Изменить ресурсы</button>
+              <Fields values={{Судьба:<SheetCounter c={c} save={save} resource="fate"/>,Удача:<SheetCounter c={c} save={save} resource="fortune"/>,Упорство:<SheetCounter c={c} save={save} resource="resilience"/>,Решимость:<SheetCounter c={c} save={save} resource="resolve"/>}}/>
               <Fields values={{Скорость:load.speed,Шаг:load.speed*2,Бег:load.run}}/>
             </Block>
           </div>
@@ -121,10 +120,10 @@ export function ClassicSheet({c,roll,save}:SheetProps){
       <div className="classic-columns secondary-data">
         <div>
           <Block title="Броня"><Grid heads={['Название','Зона','КБ','Вес','Особенности']} rows={armour.map(t=>[
-            itemName(t),t.zones?.map(z=><div key={z}>{zones[z]}</div>),t.zones?.map(z=><div key={z}>{zoneAP(t,z)}</div>),t.net,<Qualities text={t.features||'—'}/>
+            <>{itemName(t)}<br/><SheetCounter c={c} save={save} index={t.index}/></>,t.zones?.map(z=><div key={z}>{zones[z]}</div>),t.zones?.map(z=><div key={z}>{zoneAP(t,z)}</div>),t.net,<Qualities text={t.features||'—'}/>
           ])}/></Block>
           <div className="classic-columns pack-block">
-            <Block title="Имущество"><Grid heads={['Название','Кол.','Вес']} rows={belongings.map(t=>[itemName(t),t.quantity,weight([t])])}/></Block>
+            <Block title="Имущество"><Grid heads={['Название','Кол.','Вес']} rows={belongings.map(t=>[itemName(t),<SheetCounter c={c} save={save} index={t.index}/>,weight([t])])}/></Block>
             <Block title="Нагрузка"><Fields values={{Оружие:weight(arms),Броня:weight(armour),Вещи:weight(belongings),Монеты:load.money.net,Всего:load.total,Предел:load.limit}}/></Block>
           </div>
         </div>
@@ -133,14 +132,14 @@ export function ClassicSheet({c,roll,save}:SheetProps){
           <Block title="Деньги"><Fields values={{Кроны:c.gold,Шиллинги:c.silver,Пенни:c.copper}}/></Block>
         </div>
         <div>
-          <Block title="Здоровье"><Fields values={{Здоровье:resource(c.wounds+' / '+c.maxWounds),Преимущество:resource(f.advantage)}}/></Block>
+          <Block title="Здоровье"><Fields values={{Здоровье:<SheetCounter c={c} save={save} resource="wounds"/>,Преимущество:<SheetCounter c={c} save={save} resource="advantage"/>}}/></Block>
           <Block title="Психика"><p>{p?.psyche||'—'}</p></Block>
-          <Block title="Скверна и состояния"><Fields values={{Скверна:resource(f.corruption),Порог:corruptionLimit(c)}}/><p>{f.effects||'—'}</p></Block>
+          <Block title="Скверна и состояния"><Fields values={{Скверна:<SheetCounter c={c} save={save} resource="corruption"/>,Порог:corruptionLimit(c)}}/><p>{f.effects||'—'}</p></Block>
         </div>
       </div>
       <div className="classic-columns lower-data">
         <Block title="Оружие"><Grid heads={['Название','Навык','Бросок','Вес','Длина / дальн.','Урон','Особенности']} rows={arms.map(t=>[
-          <>{itemName(t)}<AmmoButton c={c} save={save} index={t.index}/></>,t.skill,check(t.name,weaponTarget(c,t),t.skill),t.net,<RangeValue c={c} item={t}/>,damageText(c,t),<Qualities text={combinedFeatures(t,selectedAmmo(c,t))||'—'}/>
+          <>{itemName(t)}<br/><SheetCounter c={c} save={save} index={t.index}/><AmmoButton c={c} save={save} index={t.index}/></>,t.skill,check(t.name,weaponTarget(c,t),t.skill),t.net,<RangeValue c={c} item={t}/>,damageText(c,t),<Qualities text={combinedFeatures(t,selectedAmmo(c,t))||'—'}/>
         ])}/></Block>
         <Block title="Заклинания и молитвы"><Grid heads={['Название','Порог / УУ','Дальность','Цель','Длит.','Школа / заметки']} rows={c.spells.map(s=>{
           const info=magicInfo(s)

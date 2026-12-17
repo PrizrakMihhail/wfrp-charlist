@@ -1,5 +1,6 @@
 import {AmmoButton} from './Ammo'
-import {combinedFeatures,selectedAmmo,reachText} from './gear'
+import {combinedFeatures,selectedAmmo} from './gear'
+import {RangeValue} from './Range'
 import {active,initialValue} from './talentEffects'
 import { useState, type ReactNode } from 'react'
 import { sheetSkills } from './Player'
@@ -139,7 +140,7 @@ export function ClassicSheet({c,roll,save}:SheetProps){
       </div>
       <div className="classic-columns lower-data">
         <Block title="Оружие"><Grid heads={['Название','Навык','Бросок','Вес','Длина / дальн.','Урон','Особенности']} rows={arms.map(t=>[
-          <>{itemName(t)}<AmmoButton c={c} save={save} index={t.index}/></>,t.skill,check(t.name,weaponTarget(c,t),t.skill),t.net,reachText(c,t),damageText(c,t),<Qualities text={combinedFeatures(t,selectedAmmo(c,t))||'—'}/>
+          <>{itemName(t)}<AmmoButton c={c} save={save} index={t.index}/></>,t.skill,check(t.name,weaponTarget(c,t),t.skill),t.net,<RangeValue c={c} item={t}/>,damageText(c,t),<Qualities text={combinedFeatures(t,selectedAmmo(c,t))||'—'}/>
         ])}/></Block>
         <Block title="Заклинания и молитвы"><Grid heads={['Название','Порог / УУ','Дальность','Цель','Длит.','Школа / заметки']} rows={c.spells.map(s=>{
           const info=magicInfo(s)

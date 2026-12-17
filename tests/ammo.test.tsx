@@ -4,6 +4,7 @@ import {exampleFourth} from './fixtures'
 import {exportJSON,importJSON,loadStatus} from '../src/model'
 import {combinedFeatures,damageText,forgetAmmo,fromBook,gear,reachText,selectedAmmo,withAmmo} from '../src/gear'
 import {PlayerSheet} from '../src/Player'
+import {rangeBands} from '../src/Range'
 import {ClassicSheet} from '../src/ClassicSheet'
 import {ItemCard} from '../src/InventoryList'
 import items from '../src/data/4e/items.json'
@@ -75,9 +76,21 @@ it('показывает одинаковые итоги на обоих лис�
   for(const view of [<ClassicSheet {...props}/>,<PlayerSheet {...props}/>,<ItemCard c={c} item={c.items[0]} close={()=>{}}/>]){
     const html=renderToStaticMarkup(view)
     expect(html).toContain('Кристалл × 1')
+    if(view.type!==ItemCard) expect(html).toContain('Дистанции · Искра · 70 ярд.')
     expect(html).toContain('+8')
     expect(html).toContain('Залп (3)')
   }
+})
+
+it('вычисляет границы дистанций по таблице 4e с учётом ограничений',()=>{
+  const limits=(s:string,type?:string)=>rangeBands(s,type)?.map(row=>row.limit)
+  expect(limits('50')).toEqual(['5','25','50','100','150'])
+  expect(limits('100 (мин. 20)')).toEqual([null,'50','100','200','300'])
+  expect(limits('5','Ловчее')).toEqual(['0,5','2,5','5',null,null])
+  expect(rangeBands('Разная')).toBeNull()
+  const c=withAmmo(example(),0,'2')
+  c.items[0].reach='РС×3'
+  expect(reachText(c,c.items[0])).toBe('4,5')
 })
 
 it('учитывает игровые формулы характеристик и активные таланты один раз',()=>{

@@ -78,3 +78,18 @@
 .sheet-tools button,.hero-actions .open-sheet {padding-inline:10px;font-size:13px}
 }
 @media print{.sheet-tools{display:none}}
+:is(.classic,.folio) button.range-value {
+  display:inline-block;min-width:2.2em;min-height:2em;padding:.1em .3em;color:#74342b;
+  background:#74342b0d;border-radius:4px;font-weight:700;text-decoration:underline dotted;text-underline-offset:3px;
+}
+:is(.classic,.folio) button.range-value:is(:hover,:focus-visible) {background:#74342b;color:white}
+dialog:has(.range-info) {width:min(94vw,360px)}
+dialog:has(.range-info) .modal-head {margin-bottom:12px;padding-bottom:8px}
+.range-info {overflow-wrap:anywhere}
+.range-info dl {margin:10px 0;font-variant-numeric:tabular-nums}
+.range-info dl div {display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--edge)}
+.range-info dd {margin:0;font-weight:700;text-align:right}
+.range-info small {color:var(--faint)}
+@media print {
+  :is(.classic,.folio) button.range-value {color:inherit;background:none;text-decoration:none;padding:0;min-height:0}
+}

@@ -1,5 +1,6 @@
 import {AmmoButton} from './Ammo'
-import {combinedFeatures,selectedAmmo,reachText} from './gear'
+import {combinedFeatures,selectedAmmo} from './gear'
+import {RangeValue} from './Range'
 import {TalentCard} from './TalentList'
 import {active,initialValue} from './talentEffects'
 import { Qualities } from './Qualities'
@@ -96,7 +97,7 @@ export function PlayerSheet({c,roll,save}:SheetProps){
     <h3>Оружие</h3>
     <div className="paper-scroll"><table className="weapon-table"><thead><tr><th>Название / тип</th><th>Навык</th><th>Бросок</th><th>Урон</th><th>Длина / дальность</th><th>Вес</th><th>Особенности</th></tr></thead>
     <tbody>{items.filter(t=>weapon(t)&&isWorn(t)).map((t,i)=><tr key={i}><td><b>{t.name}</b><br/>{t.type} · {t.hand}<AmmoButton c={c} save={save} index={t.index}/></td><td>{t.skill}</td>
-      <td>{t.broken?"Сломано":check(t.name,weaponTarget(c,t),t.skill)}</td><td>{damageText(c,t)}</td><td>{reachText(c,t)}</td><td>{t.net}</td><td><Qualities text={combinedFeatures(t,selectedAmmo(c,t))||'—'}/></td></tr>)}</tbody></table></div>
+      <td>{t.broken?"Сломано":check(t.name,weaponTarget(c,t),t.skill)}</td><td>{damageText(c,t)}</td><td><RangeValue c={c} item={t}/></td><td>{t.net}</td><td><Qualities text={combinedFeatures(t,selectedAmmo(c,t))||'—'}/></td></tr>)}</tbody></table></div>
     <h3>Броня</h3>
     <small>В защите каждой зоны учтён бонус выносливости +{toughness(c)}</small>
     {facts(Object.fromEntries(parts.map(k=>[zones[k],armour[k]])))}

@@ -107,12 +107,14 @@ function modifier(s:string){
 }
 
 export function reachText(c:Character,item:Item,ammo:Item|null|undefined=selectedAmmo(c,item)){
-  const base=item.reach??''
+  const raw=item.reach?.trim()??''
+  const strength=item.category==='ranged'&&c.fourth&&raw.match(/^РС(?:\s*[×хx*]\s*(\d+))?$/i)
+  const base=strength?String(Math.floor(current(c,'s')/10)*Number(strength[1]??1)):raw
   const mod=modifier(ammo?.reach??'')
   if(!mod||mod==='-') return base
   const half=/^(?:[×xх*]0[.,]5|[÷/]2)$/i.test(mod)
   const numeric=/^[+-]?\d+$/.test(mod)
-  const m=base.match(/^(\d+)(\s*\(.*\))?$/)
+  const m=base.replace(',','.').match(/^(\d+(?:\.\d+)?)(\s*\(.*\))?$/)
   if(m&&(half||numeric)){
     const value=half?Number(m[1])/2:Math.max(0,Number(m[1])+Number(mod))
     return String(value).replace('.',',')+(m[2]??'')

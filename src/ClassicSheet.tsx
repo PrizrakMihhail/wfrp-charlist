@@ -93,7 +93,12 @@ export function ClassicSheet({c,roll,save}:SheetProps){
             </Block>
             <Block title="Ресурсы">
               <button className="resource-editor" aria-haspopup="dialog" onClick={()=>open(<Resources c={c} save={save} close={close}/>)}>Изменить ресурсы</button>
-              <Fields values={{Судьба:<SheetCounter c={c} save={save} resource="fate"/>,Удача:<SheetCounter c={c} save={save} resource="fortune"/>,Упорство:<SheetCounter c={c} save={save} resource="resilience"/>,Решимость:<SheetCounter c={c} save={save} resource="resolve"/>}}/>
+              <Fields values={{
+                Судьба:c.fate,Упорство:f.resilience,
+                Удача:<SheetCounter c={c} save={save} resource="fortune"/>,
+                Решимость:<SheetCounter c={c} save={save} resource="resolve"/>,
+                Преимущество:<SheetCounter c={c} save={save} resource="advantage"/>,
+              }}/>
               <Fields values={{Скорость:load.speed,Шаг:load.speed*2,Бег:load.run}}/>
             </Block>
           </div>
@@ -132,7 +137,7 @@ export function ClassicSheet({c,roll,save}:SheetProps){
           <Block title="Деньги"><Fields values={{Кроны:c.gold,Шиллинги:c.silver,Пенни:c.copper}}/></Block>
         </div>
         <div>
-          <Block title="Здоровье"><Fields values={{Здоровье:<SheetCounter c={c} save={save} resource="wounds"/>,Преимущество:<SheetCounter c={c} save={save} resource="advantage"/>}}/></Block>
+          <Block title="Здоровье"><Fields values={{Здоровье:<SheetCounter c={c} save={save} resource="wounds"/>}}/></Block>
           <Block title="Психика"><p>{p?.psyche||'—'}</p></Block>
           <Block title="Скверна и состояния"><Fields values={{Скверна:<SheetCounter c={c} save={save} resource="corruption"/>,Порог:corruptionLimit(c)}}/><p>{f.effects||'—'}</p></Block>
         </div>

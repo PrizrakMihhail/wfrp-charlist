@@ -11,7 +11,19 @@ it('показывает счётчики ресурсов и вещей на о
   c.items.push({name:'Дротик',category:'ranged',equipped:true,quantity:3,weight:0,notes:''})
   for(const Sheet of [ClassicSheet,PlayerSheet]){
     const html=renderToStaticMarkup(<Sheet c={c} save={()=>{}} roll={()=>{}}/>)
-    for(const label of Object.values(labels)) expect(html).toContain('aria-label="'+label+' +1"')
+    for(const label of Object.values(labels)){
+      if(Sheet===ClassicSheet&&(label==='Судьба'||label==='Упорство')){
+        expect(html).not.toContain('aria-label="'+label)
+      }else expect(html).toContain('aria-label="'+label+' +1"')
+    }
+    if(Sheet===ClassicSheet){
+      const resources=html.split('<h3>Ресурсы</h3>')[1].split('</section>')[0]
+      expect(resources).toContain('Изменить ресурсы')
+      expect(resources).toContain('<dt>Судьба</dt><dd>'+c.fate+'</dd>')
+      expect(resources).toContain('<dt>Упорство</dt><dd>'+c.fourth!.resilience+'</dd>')
+      expect(resources).toContain('Преимущество +1')
+      expect(html.match(/Преимущество \+1/g)).toHaveLength(1)
+    }
     for(const item of c.items) expect(html).toContain('aria-label="Количество · '+item.name+' −1"')
   }
 })

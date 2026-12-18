@@ -3,9 +3,10 @@ import {GripVertical} from 'lucide-react'
 import {isWorn,type Item} from './gear'
 
 // Keep the other group's slots intact even when equipped and stored items interleave.
-export function reorderItems(items:Item[],from:number,to:number){
-  if(!items[from]||!items[to]||from===to||isWorn(items[from])!==isWorn(items[to])) return items
-  const indices=items.flatMap((item,i)=>isWorn(item)===isWorn(items[from])?[i]:[])
+export function reorderItems(items:Item[],from:number,to:number,rows?:{bag:number}[]){
+  const sameGroup=(i:number)=>isWorn(items[i])===isWorn(items[from])&&rows?.[i].bag===rows?.[from].bag
+  if(!items[from]||!items[to]||from===to||!sameGroup(to)) return items
+  const indices=items.flatMap((_,i)=>sameGroup(i)?[i]:[])
   const group=indices.map(i=>items[i])
 
   const [moved]=group.splice(indices.indexOf(from),1)
@@ -25,7 +26,7 @@ export function ItemGrip({name,index,move}:{name:string;index:number;move:(to:nu
       if(e.key==='Escape') drag.current?.finish(false)
       if(drag.current||!['ArrowUp','ArrowDown'].includes(e.key)) return
       e.preventDefault()
-      const row=e.currentTarget.parentElement!
+      const row=e.currentTarget.closest<HTMLElement>('[data-slot]')!
       const next=e.key==='ArrowUp'?row.previousElementSibling:row.nextElementSibling
       if(next instanceof HTMLElement&&next.dataset.group===row.dataset.group){
         move(Number(next.dataset.slot))
@@ -35,7 +36,7 @@ export function ItemGrip({name,index,move}:{name:string;index:number;move:(to:nu
     onPointerDown={e=>{
       if(e.button!==0||!e.isPrimary||drag.current) return
       const grip=e.currentTarget
-      const row=grip.parentElement!
+      const row=grip.closest<HTMLElement>('[data-slot]')!
       const group=Array.from(row.parentElement!.querySelectorAll<HTMLElement>('[data-group="'+row.dataset.group+'"][data-slot]'))
       const start=e.clientY
       let target=row,frame=0

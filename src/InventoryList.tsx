@@ -75,8 +75,12 @@ export function InventoryList({c,save,edit}:Pick<SheetProps,'c'|'save'> & {edit:
   const [view,setView]=useState<number>()
   const [error,setError]=useState('')
   const load=loadStatus(c)
-  const rows=c.items.map((entry,i)=>({item:gear(entry),i}))
-    .sort((a,b)=>Number(isWorn(b.item))-Number(isWorn(a.item)))
+  const contents=new Map<number,number[]>()
+  load.rows.forEach(({bag},i)=>{
+    if(!contents.has(bag)) contents.set(bag,[])
+    contents.get(bag)!.push(i)
+  })
+  const roots=(contents.get(-1)??[]).sort((a,b)=>Number(isWorn(c.items[b]))-Number(isWorn(c.items[a])))
   function toggle(item:Item,i:number){
     const items=[...c.items]
     items[i]={...item,packedIn:undefined,equipped:!isWorn(item)}
@@ -87,13 +91,20 @@ export function InventoryList({c,save,edit}:Pick<SheetProps,'c'|'save'> & {edit:
     <p className="hint">Общая нагрузка · {load.total}{c.fourth&&' / '+load.limit+(!c.countCoinWeight?' · Вес монет отключён':' · Вес монет '+load.money.net+' из '+load.coins+' (1 за '+load.rate+')')}</p>
     {load.warning&&<p className="error">{load.warning}</p>}
     {error&&<p role="alert" className="error">{error}</p>}
-    {rows.map(({item:t,i})=>{
+    {roots.map(renderItem)}
+    {view!==undefined && c.items[view] && <ItemCard c={c} item={gear(c.items[view])} close={()=>setView(undefined)}/>}
+  </>
+  function renderItem(i:number):React.ReactElement{
+      const t=gear(c.items[i])
       const worn=isWorn(t)
       const row=load.rows[i]
+      const children=contents.get(i)??[]
+      const wallet=load.money.bag===i
       const action=(worn?'Снять ':'Надеть ')+t.name
-      return <div key={i} data-slot={i} data-group={worn?'worn':'stored'} className={'pack-row'+(worn?' worn':'')}>
+      return <div key={i} data-slot={i} data-group={row.bag>=0?'bag-'+row.bag:worn?'worn':'stored'}>
+        <div className={'pack-row'+(worn?' worn':'')}>
         <ItemGrip index={i} name={t.name} move={to=>{
-          const items=reorderItems(c.items,i,to)
+          const items=reorderItems(c.items,i,to,load.rows)
           if(items===c.items) return
           try {save({...c,items});setError('')}
           catch(e){setError(e instanceof Error?e.message:'Не удалось сохранить порядок предметов.')}
@@ -109,8 +120,11 @@ export function InventoryList({c,save,edit}:Pick<SheetProps,'c'|'save'> & {edit:
         }}/>
         <button className="icon" title={action} aria-label={action} aria-pressed={worn} disabled={!t.quantity} onClick={()=>toggle(t,i)}><Shirt size={18}/></button>
         <Edit what={'предмет «'+t.name+'»'} onClick={()=>edit(i)}/>
+        </div>
+        {(children.length>0||wallet)&&<div className="pack-contents" role="group" aria-label={'Содержимое · '+t.name}>
+          {children.map(renderItem)}
+          {wallet&&<div className="pack-wallet">Кошелёк · {c.gold} ЗК · {c.silver} СШ · {c.copper} МП</div>}
+        </div>}
       </div>
-    })}
-    {view!==undefined && c.items[view] && <ItemCard c={c} item={gear(c.items[view])} close={()=>setView(undefined)}/>}
-  </>
+  }
 }

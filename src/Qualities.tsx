@@ -6,7 +6,8 @@ import { Modal } from './ui'
 
 export const qualityText: Record<string,string> = descriptions
 const normalize=(s:string)=>s.toLowerCase().replaceAll('ё','е')
-const byName=new Map(reference.filter(q=>q.source==='quality').map(q=>[normalize(q.name.split(' (')[0]),q]))
+export const qualities=reference.filter(q=>q.source==='quality')
+const byName=new Map(qualities.map(q=>[normalize(q.name.split(' (')[0]),q]))
 const names=[...byName.keys(),'гибкое'].map(n=>n.replaceAll('е','[её]')).join('|')
 const pattern=new RegExp(String.raw`(?<![\p{L}\d-])((?:${names})(?:\s*(?:\(\+?\d+\+?\)|[хx×]\s*\d+))?)(?![\p{L}\d-])`,'giu')
 export function findQuality(label:string){

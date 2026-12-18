@@ -1,4 +1,5 @@
 import {AmmoSelect} from './Ammo'
+import {QualityFields} from './QualityFields'
 import {allowed,useContent} from './content'
 import { useState } from 'react'
 import { categories, groupSkill, parts, type Item, type Zone } from './gear'
@@ -100,6 +101,7 @@ export function GearFields({item,c,index}:{item?:Item;c:Character;index?:number}
       <label className="wear-check"><input type="checkbox" name="fixedWeight" defaultChecked={item?.fixedWeight}/>Использовать указанный вес без поправок</label>
       <p className="hint">Вместимость 0 — обычная вещь. Помещение в контейнер снимает вещь. Излишек учитывается в нагрузке. Для ручного веса укажите итог за единицу.</p>
     </>}
-    <label>Особенности<textarea name="features" maxLength={20000} defaultValue={item?.features}/></label>
+    {c.fourth?<QualityFields category={category} initial={item?.features}/>:
+      <label>Особенности<textarea name="features" maxLength={20000} defaultValue={item?.features}/></label>}
   </>
 }

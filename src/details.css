@@ -7,6 +7,14 @@
 .options { gap: 7px }
 .options button { color: #bbb6aa; font-size: 14px; background: #161616; border-radius: 5px; border: 1px solid var(--edge); min-height: 40px; padding: 0 15px }
 .options button[aria-pressed="true"] { color: var(--gold); border-color: #9c7d48; background: #49372370 }
+.gear-qualities {display:grid;grid-template-columns:minmax(0,1fr);gap:9px;border-top:1px solid var(--rule);padding-top:12px}
+.gear-qualities .options button {flex:1;padding-inline:6px}
+.gear-qualities .hint {margin:0;line-height:1.45}
+.quality-add,.quality-tags,.quality-tags span {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.quality-add {align-items:end}
+.quality-add label {flex:1;min-width:100px}
+.quality-tags span {gap:2px;border:1px solid var(--edge);border-radius:6px;padding-left:9px;font-size:14px}
+.quality-tags .icon {width:36px;min-height:36px}
 .skills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 36px }
 .skill, .entry { display: flex; align-items: center; gap: 14px; border-top: 1px solid var(--rule) }
 .skill .icon, .entry .icon { margin-right: -6px }

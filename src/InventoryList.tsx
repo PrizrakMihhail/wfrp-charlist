@@ -7,6 +7,7 @@ import { unpack } from './load'
 import { zones } from './library'
 import { Edit, Modal, type SheetProps } from './ui'
 import './inventory.css'
+import {ItemGrip,reorderItems} from './ItemGrip'
 
 const categoryName=(t:Item)=>t.category && t.category!=='other'?categories[t.category]:t.type||categories.other
 export function ItemCard({item:t,close,c}:{item:Item;c?:SheetProps['c'];close:()=>void}){
@@ -90,7 +91,13 @@ export function InventoryList({c,save,edit}:Pick<SheetProps,'c'|'save'> & {edit:
       const worn=isWorn(t)
       const row=load.rows[i]
       const action=(worn?'Снять ':'Надеть ')+t.name
-      return <div key={i} className={'pack-row'+(worn?' worn':'')}>
+      return <div key={i} data-slot={i} data-group={worn?'worn':'stored'} className={'pack-row'+(worn?' worn':'')}>
+        <ItemGrip index={i} name={t.name} move={to=>{
+          const items=reorderItems(c.items,i,to)
+          if(items===c.items) return
+          try {save({...c,items});setError('')}
+          catch(e){setError(e instanceof Error?e.message:'Не удалось сохранить порядок предметов.')}
+        }}/>
         <button className="pack-summary" onClick={()=>setView(i)}>
           <span><b>{t.name}</b><small>{categoryName(t)}{row.bag>=0&&' · Внутри: '+c.items[row.bag].name}
             {row.space>0&&<span className={row.used>row.space?'error':''}> · Заполнено {row.used} / {row.space}{row.used>row.space?' · Переполнено':''}</span>}</small></span>

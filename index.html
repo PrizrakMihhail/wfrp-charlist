@@ -5,13 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#131313" />
     <script>
-      let theme = 'light'
-      try { if (localStorage.getItem('wfrp.theme') === 'dark') theme = 'dark' } catch {}
-      document.documentElement.dataset.theme = theme
-      if (theme === 'light') document.querySelector('meta[name="theme-color"]').content = '#f6edd8'
+      try {
+        const saved = localStorage.getItem('wfrp.theme')
+        document.documentElement.dataset.theme = saved === 'dark' || saved === 'dwarven' ? saved : 'light'
+      } catch { document.documentElement.dataset.theme = 'light' }
     </script>
     <link rel="icon" href="./crest.svg" />
-    <link rel="preload" href="./city.png" as="image" />
     <title>WFRP · Лист персонажа</title>
   </head>
   <body>

@@ -6,10 +6,11 @@ import {Settings} from './Settings'
 import {PlannerPage} from './PlannerPage'
 import {ContentContext,preferencesFor,withPreferences} from './content'
 import { Settings as SettingsIcon, TrendingUp } from 'lucide-react'
+import {ThemeSwitch} from './ThemeSwitch'
 import { useEffect, useRef, useState } from 'react'
 import { Backpack, BookOpen, Library, Check, ChevronDown, CircleAlert, CloudCheck, CloudUpload,
   Dices, Download, Ellipsis, FileUp, LoaderCircle, LogOut, MapPin, Medal, NotebookPen,
-  Moon, Sun, Pencil, Plus, Printer, RefreshCw, ScrollText, Sparkles, Trash2, UserRound, UsersRound, X } from 'lucide-react'
+  Pencil, Plus, Printer, RefreshCw, ScrollText, Sparkles, Trash2, UserRound, UsersRound, X } from 'lucide-react'
 import { type Character, exportJSON, importJSON, MAX_FILE_BYTES } from './model'
 import { signIn, signOut } from './cloud'
 import { download } from './library'
@@ -45,23 +46,6 @@ function ageText(value: string) {
   const n = Number(value)
   const ending = new Intl.PluralRules('ru').select(n)
   return value + ' ' + (ending === 'one' ? 'год' : ending === 'few' ? 'года' : 'лет')
-}
-
-
-
-function ThemeSwitch(){
-  const [light,setLight]=useState(document.documentElement.dataset.theme==='light')
-  const label=light?'Включить тёмную тему':'Включить светлую тему'
-  function toggle(){
-    const theme=light?'dark':'light'
-    document.documentElement.dataset.theme=theme
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content',light?'#131313':'#f6edd8')
-    setLight(!light)
-    try { localStorage.setItem('wfrp.theme',theme) } catch { /* Session only */ }
-  }
-  return <button className="theme-switch outline" title={label} aria-label={label} onClick={toggle}>
-    {light?<Moon/>:<Sun/>}
-  </button>
 }
 
 export function App() {
@@ -233,7 +217,7 @@ export function App() {
               </button>
               <div className="identity">
                 <div className="name"><h1>{c.name}</h1><Edit what="профиль" onClick={() => show('edit')} /></div>
-                <div className="subtitle">{c.race}{c.race && c.career && <i className="diamond" />}{c.career}</div>
+                <div className="subtitle">{c.race}{c.race && c.career && <i className="diamond" />}{c.career&&<span>{c.career}</span>}</div>
                 <div className="meta">
                   {c.age && <span><UserRound />{ageText(c.age)}</span>}
                   {c.origin && <span><MapPin />{c.origin}</span>}

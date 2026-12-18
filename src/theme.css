@@ -1,6 +1,12 @@
-.header-content .theme-switch {width:38px;min-height:38px;flex:none;padding:0;color:var(--gold)}
+.theme-picker {position:relative;flex:none}
+.header-content .theme-switch {width:48px;min-height:38px;gap:3px;padding:0;color:var(--gold)}
+header:has(.theme-list) {z-index:5}
+.theme-list.popup {min-width:192px;top:calc(100% + 6px)}
+.theme-list.popup button:last-child {border-top:none}
+.theme-list button[aria-pressed=true] {color:var(--gold);background:color-mix(in srgb,var(--gold) 10%,transparent)}
+.theme-list button svg:last-child:not(:first-child) {margin-left:auto}
 @media (min-width:721px) and (max-width:915px){
-  .header-content .theme-switch {margin-left:auto}
+  .header-content .theme-picker {margin-left:auto}
   .header-content .login {margin-left:0}
 }
 @media (max-width:395px){.header-content .brand div {display:none}}

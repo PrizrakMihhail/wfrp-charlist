@@ -1,0 +1,196 @@
+/* Blue-black iron, unpolished brass and stone. The paper sheets keep their own ink. */
+:root[data-theme=dwarven] {
+  color-scheme:dark;
+  --bg:#10181b;
+  --surface:#1a2529;
+  --edge:#495557;
+  --rule:#344347;
+  --text:#e2e3db;
+  --faint:#a9b5b4;
+  --gold:#dfbb7e;
+  --brass:#a28453;
+  --steel:#263438;
+  --deep:#121c20;
+  --title:'Podkova Variable',Georgia,serif;
+  accent-color:var(--gold);
+  font-variant-numeric:tabular-nums;
+}
+[data-theme=dwarven] body {background:var(--bg)}
+[data-theme=dwarven] body::after {display:none}
+[data-theme=dwarven] ::selection {background:#d4ad6e;color:#10181b}
+[data-theme=dwarven] *,[data-theme=dwarven] *::before,[data-theme=dwarven] *::after {
+  border-radius:0!important;
+}
+[data-theme=dwarven] svg {stroke-linecap:square;stroke-linejoin:miter}
+[data-theme=dwarven] header {background:var(--bg);border-color:#695b43}
+[data-theme=dwarven] .brand {color:#efe2c7}
+[data-theme=dwarven] :is(.brand,.empty) img {content:url('/thane.svg');filter:none}
+[data-theme=dwarven] .brand div {font-weight:800;letter-spacing:.045em}
+[data-theme=dwarven] .brand span {letter-spacing:.32em}
+[data-theme=dwarven] .separator {background:var(--brass)}
+[data-theme=dwarven] .status svg {color:#98b3aa}
+[data-theme=dwarven] .hero {position:relative;background:#19272c}
+[data-theme=dwarven] .hero::before {
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:url('/hold.svg') calc(50% + 155px) bottom / auto 180px no-repeat;
+}
+[data-theme=dwarven] .empty {
+  background:#19272c url('/hold.svg') center bottom / auto min(43dvh,38vw) no-repeat;
+  padding-bottom:min(36dvh,33vw);gap:22px;
+}
+[data-theme=dwarven] .empty img {width:86px}
+[data-theme=dwarven] .empty h1 {font-size:clamp(26px,4.2vw,48px)}
+[data-theme=dwarven] .hero-content {position:relative;gap:24px;padding-block:20px;min-height:180px}
+[data-theme=dwarven] .portrait {
+  margin-left:0;width:144px;padding:5px;border:1px solid var(--brass);
+  background:var(--bg);box-shadow:none;
+}
+[data-theme=dwarven] .avatar {box-shadow:none}
+[data-theme=dwarven] .portrait i {
+  width:16px;height:16px;inset:auto;transform:none;box-shadow:none;background:none;
+  border:solid var(--gold);border-width:3px 0 0 3px;
+}
+[data-theme=dwarven] .portrait i:nth-of-type(1) {top:-2px;left:-2px}
+[data-theme=dwarven] .portrait i:nth-of-type(2) {top:-2px;right:-2px;transform:rotate(90deg)}
+[data-theme=dwarven] .portrait i:nth-of-type(3) {bottom:-2px;right:-2px;transform:rotate(180deg)}
+[data-theme=dwarven] .portrait i:nth-of-type(4) {bottom:-2px;left:-2px;transform:rotate(270deg)}
+[data-theme=dwarven] .portrait:hover {border-color:var(--gold)}
+[data-theme=dwarven] h1 {
+  font-size:clamp(32px,3.3vw,46px);font-weight:800;letter-spacing:.025em;
+  text-transform:uppercase;color:#f5ebd6;text-shadow:none;
+}
+[data-theme=dwarven] .identity {text-shadow:none}
+[data-theme=dwarven] .subtitle {color:var(--gold);font-weight:600;line-height:1.24}
+[data-theme=dwarven] .meta {color:#c3cecd}
+[data-theme=dwarven] .meta svg {color:var(--gold)}
+[data-theme=dwarven] .diamond {transform:none;width:5px;height:5px;background:var(--brass)}
+[data-theme=dwarven] nav {background:var(--deep);border-block:1px solid #6f6045}
+[data-theme=dwarven] .tabs {gap:0}
+[data-theme=dwarven] .tabs button {flex-grow:1;color:#c0ccca;font-weight:650}
+[data-theme=dwarven] .tabs button[aria-current] {background:#293536;color:var(--gold)}
+[data-theme=dwarven] .tabs button[aria-current]::before {background:var(--gold);box-shadow:none;height:3px}
+[data-theme=dwarven] .tabs button[aria-current]::after {display:none}
+
+/* Inset headings and a stepped line end, repeated on the gate. */
+[data-theme=dwarven] :is(.panel,dialog,.popup) {
+  background:var(--surface);border:1px solid var(--edge);box-shadow:none;
+}
+[data-theme=dwarven] .panel {border-top:2px solid #687577}
+[data-theme=dwarven] :is(.panel-title h2,.modal-head h2) {
+  font-weight:750;color:#efe7d5;letter-spacing:.048em;text-transform:uppercase;
+}
+[data-theme=dwarven] .panel-title h2 {font-size:19px}
+[data-theme=dwarven] .modal-head h2 {font-size:clamp(18px,4.7vw,25px);text-wrap:balance}
+[data-theme=dwarven] .panel-title>svg {width:20px;height:20px}
+[data-theme=dwarven] .line {background:#57605a;margin-inline:3px;box-shadow:none}
+[data-theme=dwarven] .line::before {
+  width:26px;height:9px;top:-4px;transform:none;
+  background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 9'%3E%3Cpath d='M0 4.5h5v-3h6v6h6v-6h5v3h4' fill='none' stroke='%23ae905d'/%3E%3C/svg%3E") left center/26px 9px no-repeat;
+  max-width:100%;
+}
+[data-theme=dwarven] .summary li::before {content:'';display:inline-block;width:6px;height:6px;border:1px solid var(--brass);vertical-align:2px}
+[data-theme=dwarven] :is(.stat-grid,.edition-picker) {background:var(--deep);border-color:var(--edge)}
+[data-theme=dwarven] :is(.stat,.stat-labels) {background:none}
+[data-theme=dwarven] :is(.stat>.stat-head,.stat-labels span:first-child) {background:var(--steel);color:var(--gold)}
+[data-theme=dwarven] :is(.stat>strong,.stat-labels span:last-child) {background:#273533;color:#f4e3bf;border-top-color:var(--brass)}
+[data-theme=dwarven] .stat-labels span {color:var(--faint)}
+[data-theme=dwarven] .stat:hover:not(:disabled) {background:#373d35}
+[data-theme=dwarven] .bar {background-color:#0d1416}
+[data-theme=dwarven] .bar>div {background:var(--accent)}
+[data-theme=dwarven] .bar:not(.smooth)::after {background-image:linear-gradient(to left,var(--surface) 2px,transparent 2px)}
+[data-theme=dwarven] .wounds {--accent:#ce7663}
+[data-theme=dwarven] .fortune {--accent:#8eb29b}
+[data-theme=dwarven] .resolve {--accent:#83abbd}
+[data-theme=dwarven] .advantage {--accent:var(--gold)}
+[data-theme=dwarven] :is(.insanity,.corruption) {--accent:#b4a1b7}
+[data-theme=dwarven] .resource-icon {fill:none}
+[data-theme=dwarven] .pack-row.worn {background:#283331;box-shadow:inset 2px 0 var(--brass)}
+[data-theme=dwarven] :is(.pack-summary,.pack-summary b,article p,label,.progression p,.ancestry p,.codex .description span) {color:var(--text)}
+[data-theme=dwarven] .increase {color:var(--gold)}
+
+/* Controls */
+[data-theme=dwarven] :is(.outline,.name .icon,.steps button,.options button,.gear-filter button) {
+  background:var(--deep);border-color:#576565;color:var(--text);box-shadow:none
+}
+[data-theme=dwarven] .header-content .theme-switch {color:var(--gold)}
+[data-theme=dwarven] .primary {
+  background:#d3ad70;color:#191c1b;border:1px solid #e6c691;box-shadow:none;
+}
+[data-theme=dwarven] .primary:hover:not(:disabled) {background:#edca89;color:#0c1416}
+[data-theme=dwarven] :is(.options,.gear-filter,.edition-picker,.pack-row,.theme-list) button[aria-pressed=true],
+[data-theme=dwarven] .talent-switch[aria-pressed=true] {
+  background:#39372c;color:#f0d19a;border-color:var(--brass);box-shadow:none;
+}
+[data-theme=dwarven] :is(.outline,.icon,.options button,.steps button,.gear-filter button,.popup button,.tabs button,.pack-summary):hover:not(:disabled) {
+  background:#314042;color:#f6dbac;border-color:var(--brass)
+}
+[data-theme=dwarven] :is(dialog,.popup) {border-color:#756b55;border-top:3px solid var(--brass);scrollbar-color:#66726e var(--deep)}
+[data-theme=dwarven] dialog::backdrop {background:#060d10c9;backdrop-filter:none}
+[data-theme=dwarven] :is(dialog,.panel,.settings-page,.planner-page) :is(input:not([type=checkbox],[type=radio],[type=file]),select,textarea):not(.sheet-counter input) {
+  color:var(--text);background-color:var(--deep);border-color:#506265
+}
+[data-theme=dwarven] :is(input,textarea)::placeholder {color:#98a6a7}
+@media (forced-colors:none) {
+  [data-theme=dwarven] input[type=checkbox] {
+    appearance:none;display:inline-grid;place-items:center;vertical-align:middle;
+    width:18px;height:18px;border:1px solid #81908e;background:var(--deep);
+  }
+  [data-theme=dwarven] input[type=checkbox]:checked {border-color:var(--gold);background:var(--gold)}
+  [data-theme=dwarven] input[type=checkbox]:checked::before {
+    content:'';width:10px;height:5px;border:solid var(--bg);border-width:0 0 2px 2px;
+    transform:translateY(-1px) rotate(-45deg);
+  }
+}
+[data-theme=dwarven] .die-result {background:var(--deep);border-block:1px solid var(--brass)}
+[data-theme=dwarven] .die-result strong {animation:none}
+[data-theme=dwarven] :is(.notice,.toast) {box-shadow:none;background:#322f26;border-color:var(--brass);color:#f0d5a5}
+[data-theme=dwarven] :is(.classic,.folio) {--title:'Alegreya',Georgia,serif}
+@media(min-width:1300px){
+  [data-theme=dwarven] .hero .identity {max-width:calc(100% - 680px)}
+  [data-theme=dwarven] .subtitle {font-size:21px}
+  [data-theme=dwarven] .hero::before {
+    mask-image:linear-gradient(90deg,transparent calc(50% - 170px),#0004 calc(50% + 44px),black calc(50% + 84px));
+  }
+}
+@media(min-width:721px) and (max-width:1299px) {
+  [data-theme=dwarven] .hero::before {
+    background-position:calc(100% + 460px - 19vw) bottom;background-size:auto 197px;
+    mask-image:linear-gradient(90deg,transparent 58%,#0004 68%,black 74%);
+  }
+  [data-theme=dwarven] .hero-content {display:grid;grid-template-columns:144px minmax(0,1fr) 26%;gap:12px 20px}
+  [data-theme=dwarven] .portrait {grid-row:1/3}
+  [data-theme=dwarven] .hero-actions {grid-column:2;margin:0}
+  [data-theme=dwarven] .subtitle {font-size:20px;margin-top:3px}
+  [data-theme=dwarven] .meta {margin-top:7px}
+}
+@media(min-width:721px) and (max-width:1020px) {
+  [data-theme=dwarven] .portrait {width:120px}
+  [data-theme=dwarven] .hero-content {gap:12px 18px;grid-template-columns:120px minmax(0,1fr) 23%}
+  [data-theme=dwarven] .hero::before {background-position:calc(100% + 254px) bottom;background-size:auto 170px}
+  [data-theme=dwarven] .header-content .login span {max-width:132px}
+}
+@media(max-width:915px) {
+  [data-theme=dwarven] .subtitle {display:block}
+  [data-theme=dwarven] .diamond {display:none}
+  [data-theme=dwarven] .diamond+span {display:block}
+}
+@media(max-width:720px) {
+  [data-theme=dwarven] .hero-content {gap:16px 12px;grid-template-columns:86px minmax(0,1fr);padding-block:16px}
+  [data-theme=dwarven] .portrait {width:86px;padding:3px}
+  [data-theme=dwarven] .hero::before {background-size:1200px auto;background-position:calc(100% + 774px) bottom;opacity:.34}
+  [data-theme=dwarven] h1 {font-size:clamp(22px,6.1vw,32px)}
+  [data-theme=dwarven] .panel-title h2 {font-size:17px;letter-spacing:.025em}
+  [data-theme=dwarven] .empty {min-height:calc(100dvh - 62px);background-size:auto min(31dvh,59vw);padding-bottom:min(27dvh,52vw)}
+}
+@media(min-width:352px) and (max-width:395px){
+  [data-theme=dwarven] .header-content .brand div {display:block}
+}
+@media(max-width:480px) {
+  [data-theme=dwarven] .panel-title h2 {font-size:16px}
+  [data-theme=dwarven] .panel-title {gap:6px}
+  [data-theme=dwarven] .panel-title .quiet {font-size:12px}
+  [data-theme=dwarven] .brand div {font-size:13px}
+}
+@media print {
+  [data-theme=dwarven]:root,[data-theme=dwarven] body {background:white}
+}

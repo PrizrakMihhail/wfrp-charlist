@@ -1,9 +1,10 @@
 import {SheetCounter,labels} from './SheetCounter'
+import {InventoryList} from './InventoryList'
 import {AmmoButton} from './Ammo'
 import {combinedFeatures,selectedAmmo} from './gear'
 import {RangeValue} from './Range'
 import {TalentCard} from './TalentList'
-import {active,initialValue} from './talentEffects'
+import {active,initialValue,talentNotes} from './talentEffects'
 import { Qualities } from './Qualities'
 import { MagicCard, spellThreshold, castingValue, fromGrimoire } from './MagicList'
 import { useState } from 'react'
@@ -47,6 +48,28 @@ export function sheetSkills(c:Character){
   return [common, c.skills.filter(s=>s.level>0&&!common.includes(s))]
 }
 
+export function SheetInventory({c,save,load}:Pick<SheetProps,'c'|'save'>&{load:ReturnType<typeof loadStatus>}){
+  return <div className="sheet-inventory">
+    <InventoryList c={c} save={save} load={load} sheetRow={(i,open)=>{
+      const t=gear(c.items[i])
+      const row=load.rows[i]
+      return <>
+        <div className="sheet-item-name">
+          <button type="button" aria-haspopup="dialog" onClick={open}>{t.name}{t.broken?' · Сломано':''}</button>
+          {row.space>0&&<small className={row.used>row.space?'overfull':''}>
+            Заполнено {row.used} / {row.space}{row.used>row.space?' · Переполнено':''}
+          </small>}
+          {t.features&&<small><Qualities text={t.features}/></small>}
+        </div>
+        <div className="sheet-item-values">
+          <SheetCounter c={c} save={save} index={i}/>
+          <span title={'До упаковки · '+row.raw}>Вес {row.net}</span>
+        </div>
+      </>
+    }}/>
+  </div>
+}
+
 export function PlayerSheet({c,roll,save}:SheetProps){
   const f=c.fourth!
   const {career,level}=careerInfo(f.levelId)
@@ -86,7 +109,7 @@ export function PlayerSheet({c,roll,save}:SheetProps){
     <h3>Общие навыки</h3>
     <div className="paper-pair">{skills(common.slice(0,13))}{skills(common.slice(13))}</div>
     <div className="paper-pair"><div><h3>Профессиональные навыки и специализации</h3>{special.length?skills(special):'—'}</div>
-    <div><h3>Таланты и черты</h3>{c.talents.map((t,i)=><p key={i}><button type="button" aria-haspopup="dialog" onClick={()=>setTalent(i)}>{f.autoTalents&&active(c,t)&&"✓ "}{t.name} · {t.rank??1}</button> {t.notes}</p>)}</div></div>
+    <div><h3>Таланты и черты</h3>{c.talents.map((t,i)=><p key={i}><button type="button" aria-haspopup="dialog" onClick={()=>setTalent(i)}>{f.autoTalents&&active(c,t)&&"✓ "}{t.name} · {t.rank??1}</button> {talentNotes(t)}</p>)}</div></div>
     <h3>Оружие</h3>
     <div className="paper-scroll"><table className="weapon-table"><thead><tr><th>Название / тип</th><th>Навык</th><th>Бросок</th><th>Урон</th><th>Длина / дальность</th><th>Вес</th><th>Особенности</th></tr></thead>
     <tbody>{items.filter(t=>weapon(t)&&isWorn(t)).map((t,i)=><tr key={i}><td><b>{t.name}</b><br/>{t.type} · {t.hand}<br/><SheetCounter c={c} save={save} index={t.index}/><AmmoButton c={c} save={save} index={t.index}/></td><td>{t.skill}</td>
@@ -98,7 +121,7 @@ export function PlayerSheet({c,roll,save}:SheetProps){
       <tbody>{items.filter(t=>t.category==='armour'&&isWorn(t)).map((t,i)=><tr key={i}><td><b>{t.name}</b><br/>{t.type}{t.broken?' · Сломано':''}<br/><SheetCounter c={c} save={save} index={t.index}/></td>
         <td>{t.zones?.map(z=><div key={z}>{zones[z]}</div>)}</td><td>{t.zones?.map(z=><div key={z}>{zoneAP(t,z)} / {t.ap??0}</div>)}</td><td>{t.net}</td><td>{t.features?<Qualities text={t.features}/>:'—'}</td></tr>)}</tbody></table></div>
     <div className="paper-pair"><div><h3>Имущество и деньги</h3>
-      {items.filter(t=>!isWorn(t)||(!weapon(t)&&t.category!=='armour')).map((t,i)=><p key={i}>{t.name} × <SheetCounter c={c} save={save} index={t.index}/> · {t.net} {t.features && <Qualities text={t.features}/>}</p>)}
+      <SheetInventory c={c} save={save} load={load}/>
       {facts({Кроны:c.gold,Шиллинги:c.silver,Пенни:c.copper,Вес:load.total,Предел:load.limit})}
       <h3>Магия и чудеса</h3>{c.spells.map((s,i)=><p key={i}><button aria-haspopup="dialog" onClick={()=>setMagic(s)}>{s.name}{fromGrimoire(s)&&' · Гримуар'}{spellThreshold(s,true)&&' · '+spellThreshold(s,true)+' '+castingValue(s)}</button> {s.notes}</p>)}</div>
       <div><h3>Амбиции и команда</h3>{facts({'Ближайшая цель':f.shortGoal,'Долгосрочная цель':f.longGoal,Команда:f.party,Участники:p?.team,

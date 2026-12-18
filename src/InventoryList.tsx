@@ -1,6 +1,7 @@
 import { loadStatus } from './model'
 import { Qualities } from './Qualities'
 import { useState } from 'react'
+import {createPortal} from 'react-dom'
 import { Backpack, ChevronDown, Shield, Shirt, Swords, Minus, Plus } from 'lucide-react'
 import { damageText, reachText, selectedAmmo, combinedFeatures, categories, gear, isWorn, weapon, zoneAP, forgetAmmo, type Item } from './gear'
 import { unpack } from './load'
@@ -71,7 +72,11 @@ function Quantity({item,change}:{item:Item;change:(n:number)=>void}){
   </div>
 }
 
-export function InventoryList({c,save,edit}:Pick<SheetProps,'c'|'save'> & {edit:(index:number)=>void}){
+type InventoryProps=Pick<SheetProps,'c'|'save'> & (
+  {edit:(index:number)=>void;sheetRow?:never;load?:never} |
+  {edit?:never;sheetRow:(i:number,open:()=>void)=>React.ReactNode;load:ReturnType<typeof loadStatus>}
+)
+export function InventoryList({c,save,edit,sheetRow,load=loadStatus(c)}:InventoryProps){
   const storageKey='inventory.collapsed.'+c.id
   const [collapsed,setCollapsed]=useState<Set<string>>(()=>{
     try {return new Set(JSON.parse(localStorage.getItem(storageKey)??'[]'))}
@@ -87,13 +92,16 @@ export function InventoryList({c,save,edit}:Pick<SheetProps,'c'|'save'> & {edit:
   }
   const [view,setView]=useState<number>()
   const [error,setError]=useState('')
-  const load=loadStatus(c)
   const contents=new Map<number,number[]>()
   load.rows.forEach(({bag},i)=>{
     if(!contents.has(bag)) contents.set(bag,[])
     contents.get(bag)!.push(i)
   })
-  const roots=(contents.get(-1)??[]).sort((a,b)=>Number(isWorn(c.items[b]))-Number(isWorn(c.items[a])))
+  const roots=(contents.get(-1)??[]).filter(i=>{
+    if(!sheetRow||contents.has(i)||load.money.bag===i) return true
+    const item=gear(c.items[i])
+    return !isWorn(item)||(!weapon(item)&&item.category!=='armour')
+  }).sort((a,b)=>Number(isWorn(c.items[b]))-Number(isWorn(c.items[a])))
   function toggle(item:Item,i:number){
     const items=[...c.items]
     items[i]={...item,packedIn:undefined,equipped:!isWorn(item)}
@@ -101,11 +109,12 @@ export function InventoryList({c,save,edit}:Pick<SheetProps,'c'|'save'> & {edit:
     catch(e){setError(e instanceof Error?e.message:'Не удалось сохранить изменение.')}
   }
   return <>
-    <p className="hint">Общая нагрузка · {load.total}{c.fourth&&' / '+load.limit+(!c.countCoinWeight?' · Вес монет отключён':' · Вес монет '+load.money.net+' из '+load.coins+' (1 за '+load.rate+')')}</p>
-    {load.warning&&<p className="error">{load.warning}</p>}
+    {!sheetRow&&<p className="hint">Общая нагрузка · {load.total}{c.fourth&&' / '+load.limit+(!c.countCoinWeight?' · Вес монет отключён':' · Вес монет '+load.money.net+' из '+load.coins+' (1 за '+load.rate+')')}</p>}
+    {!sheetRow&&load.warning&&<p className="error">{load.warning}</p>}
     {error&&<p role="alert" className="error">{error}</p>}
     {roots.map(renderItem)}
-    {view!==undefined && c.items[view] && <ItemCard c={c} item={gear(c.items[view])} close={()=>setView(undefined)}/>}
+    {sheetRow&&!roots.length&&'—'}
+    {view!==undefined && c.items[view] && createPortal(<ItemCard c={c} item={gear(c.items[view])} close={()=>setView(undefined)}/>,document.body)}
   </>
   function renderItem(i:number):React.ReactElement{
       const t=gear(c.items[i])
@@ -118,7 +127,7 @@ export function InventoryList({c,save,edit}:Pick<SheetProps,'c'|'save'> & {edit:
       const disclosure=(folded?'Развернуть':'Свернуть')+' содержимое · '+t.name
       const action=(worn?'Снять ':'Надеть ')+t.name
       return <div key={i} data-slot={i} data-group={row.bag>=0?'bag-'+row.bag:worn?'worn':'stored'}>
-        <div className={'pack-row'+(worn?' worn':'')}>
+        <div className={sheetRow?'sheet-item':'pack-row'+(worn?' worn':'')}>
         <ItemGrip index={i} name={t.name} move={to=>{
           const items=reorderItems(c.items,i,to,load.rows)
           if(items===c.items) return
@@ -129,6 +138,7 @@ export function InventoryList({c,save,edit}:Pick<SheetProps,'c'|'save'> & {edit:
           aria-label={disclosure} title={disclosure} onClick={()=>toggleContents(t.bagId!)}>
           <ChevronDown size={18}/>{count}
         </button>}
+        {sheetRow?sheetRow(i,()=>setView(i)):<>
         <button className="pack-summary" onClick={()=>setView(i)}>
           <span><b>{t.name}</b><small>{categoryName(t)}{row.bag>=0&&' · Внутри: '+c.items[row.bag].name}
             {row.space>0&&<span className={row.used>row.space?'error':''}> · Заполнено {row.used} / {row.space}{row.used>row.space?' · Переполнено':''}</span>}</small></span>
@@ -140,8 +150,9 @@ export function InventoryList({c,save,edit}:Pick<SheetProps,'c'|'save'> & {edit:
         }}/>
         <button className="icon" title={action} aria-label={action} aria-pressed={worn} disabled={!t.quantity} onClick={()=>toggle(t,i)}><Shirt size={18}/></button>
         <Edit what={'предмет «'+t.name+'»'} onClick={()=>edit(i)}/>
+        </>}
         </div>
-        {count>0&&!folded&&<div className="pack-contents" role="group" aria-label={'Содержимое · '+t.name}>
+        {count>0&&(!folded||sheetRow)&&<div className="pack-contents" hidden={folded} role="group" aria-label={'Содержимое · '+t.name}>
           {children.map(renderItem)}
           {wallet&&<div className="pack-wallet">Кошелёк · {c.gold} ЗК · {c.silver} СШ · {c.copper} МП</div>}
         </div>}

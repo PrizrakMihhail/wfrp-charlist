@@ -1,9 +1,38 @@
 import {it,expect,vi} from 'vitest'
 import {renderToStaticMarkup} from 'react-dom/server'
 import {InventoryList} from '../src/InventoryList'
+import {ClassicSheet} from '../src/ClassicSheet'
+import {PlayerSheet} from '../src/Player'
 import {reorderItems} from '../src/ItemGrip'
 import {loadStatus} from '../src/model'
 import {exampleFourth} from './fixtures'
+
+it.each([ClassicSheet,PlayerSheet])('показывает порядок, вложения и свойства в листе %s',Sheet=>{
+  const c=exampleFourth()
+  const item={notes:'',weight:1,quantity:1}
+  c.items=[
+    {...item,name:'Соль',packedIn:'bag',features:'Практичный'},
+    {...item,name:'Факел'},
+    {...item,name:'Сумка',equipped:true,bagId:'bag',capacity:2},
+    {...item,name:'Шпага',equipped:true,category:'melee'}
+  ]
+  c.coinBag='bag'
+  const render=()=>renderToStaticMarkup(<Sheet c={c} save={()=>{}} roll={()=>{}}/>)
+  const html=render()
+  expect([...html.matchAll(/data-slot="(\d+)"/g)].map(m=>m[1])).toEqual(['2','0','1'])
+  expect(html).toContain('Шпага')
+  expect(html).toContain('Заполнено 1 / 2')
+  expect(html).toContain('Количество · Соль +1')
+  expect(html).toContain('Кошелёк')
+  expect(html).toContain('>Практичный</button>')
+  vi.stubGlobal('localStorage',{getItem:(key:string)=>key==='inventory.collapsed.'+c.id?'["bag"]':null})
+  try {
+    const folded=render()
+    expect(folded).toContain('Развернуть содержимое · Сумка')
+    expect(folded).toContain('class="pack-contents" hidden')
+    expect(folded).toContain('Заполнено 1 / 2')
+  } finally {vi.unstubAllGlobals()}
+})
 
 it('группирует вещи под надетым контейнером и сортирует их независимо от остальных',()=>{
   const c=exampleFourth()

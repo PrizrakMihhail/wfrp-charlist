@@ -4,7 +4,7 @@ import {combinedFeatures,selectedAmmo} from './gear'
 import {RangeValue} from './Range'
 import {active,initialValue,talentNotes} from './talentEffects'
 import { useState, type ReactNode } from 'react'
-import { sheetSkills } from './Player'
+import { SheetInventory, sheetSkills } from './Player'
 import { current, skillTarget, fourthKeys, loadStatus, corruptionLimit, type Character, type Skill } from './model'
 import { names4, careerInfo } from './fourth'
 import { gear, weapon, isWorn, weaponTarget, zoneAP, protection, toughness, damageText, type Item } from './gear'
@@ -128,7 +128,7 @@ export function ClassicSheet({c,roll,save}:SheetProps){
             <>{itemName(t)}<br/><SheetCounter c={c} save={save} index={t.index}/></>,t.zones?.map(z=><div key={z}>{zones[z]}</div>),t.zones?.map(z=><div key={z}>{zoneAP(t,z)}</div>),t.net,<Qualities text={t.features||'—'}/>
           ])}/></Block>
           <div className="classic-columns pack-block">
-            <Block title="Имущество"><Grid heads={['Название','Кол.','Вес']} rows={belongings.map(t=>[itemName(t),<SheetCounter c={c} save={save} index={t.index}/>,weight([t])])}/></Block>
+            <Block title="Имущество"><SheetInventory c={c} save={save} load={load}/></Block>
             <Block title="Нагрузка"><Fields values={{Оружие:weight(arms),Броня:weight(armour),Вещи:weight(belongings),Монеты:load.money.net,Всего:load.total,Предел:load.limit}}/></Block>
           </div>
         </div>

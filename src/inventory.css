@@ -113,3 +113,28 @@ dialog:has(.range-info) .modal-head {margin-bottom:12px;padding-bottom:8px}
 @media print {
   :is(.classic,.folio) button.range-value {color:inherit;background:none;text-decoration:none;padding:0;min-height:0}
 }
+
+.sheet-inventory {--gold:#79432d;--rule:#99785065;container-type:inline-size}
+.sheet-item {display:flex;align-items:center;gap:4px;padding-block:4px;border-bottom:1px solid var(--rule);break-inside:avoid}
+.sheet-item-name {min-width:0;flex:1;overflow-wrap:anywhere}
+.sheet-item-name small {display:block;font-size:.86em;line-height:1.35}
+.sheet-item-name .overfull {color:#932d1a;font-weight:800}
+.sheet-item-values {display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:end;font-variant-numeric:tabular-nums}
+.sheet-item-values>span:last-child {font-size:.9em;white-space:nowrap}
+.sheet-inventory .sheet-item :is(.item-grip,.pack-fold) {display:inline-flex;align-items:center;justify-content:center;flex:0 0 26px;min-height:36px;color:var(--gold);background:none;padding:0;text-decoration:none}
+.sheet-inventory .pack-contents {margin-inline-start:10px;padding-left:4px}
+.sheet-inventory .pack-wallet {font-size:.93em}
+@container (max-width:380px){
+  .sheet-item-values {flex-direction:column;align-items:end;gap:0}
+}
+@container (max-width:260px){
+  .sheet-item {flex-wrap:wrap}
+  .sheet-item-name {flex-basis:calc(100% - 65px)}
+  .sheet-item-values {margin-left:auto;flex-direction:row;align-items:center;gap:6px}
+}
+@media print{
+  .sheet-inventory {container-type:normal}
+  .sheet-inventory .sheet-item :is(.item-grip,.pack-fold) {display:none}
+  .sheet-inventory .pack-contents[hidden] {display:block}
+  .sheet-item {padding-block:1px}
+}

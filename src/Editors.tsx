@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Dices } from 'lucide-react'
 import { createCharacter, createFourth, fourthKeys, ogrePortrait, profileOf, recalc, health, resourceLimits, statKeys, type Character, type Edition } from './model'
 import { labels2, names4 } from './fourth'
-import { CareerFields, careerValues } from './FourthFields'
+import { CareerFields, careerValues, ChoiceField } from './FourthFields'
 import peoples from './data/4e/peoples.json'
 import races from './data/races.json'
 import careers from './data/careers.json'
@@ -13,23 +13,23 @@ type EditorProps = { c: Character; save: (c: Character) => void; close: () => vo
 
 const raceGroups = [...new Set(peoples.map(p=>p.profile))]
 
-export function RaceFields({race,editing,change}:{race:string;editing:boolean;change:(race:string)=>void}){
-  const group=peoples.find(p=>p.name===race)?.profile
+export function RaceFields({race,secondEdition=false,manual,change}:{race:string;editing?:boolean;manual?:boolean;secondEdition?:boolean;change:(race:string)=>void}){
+  const group=manual?undefined:secondEdition?races.find(r=>r.name===race)?.name:peoples.find(p=>p.name===race)?.profile
   const variants=peoples.filter(p=>p.profile===group)
   const [custom,setCustom]=useState(group?'':race)
   return <>
-    <label className={variants.length===1?'single-race':undefined}>Раса
+    <label className={!secondEdition&&variants.length===1?'single-race':undefined}>Раса
       <select value={group??''} onChange={e=>{
         const first=peoples.find(p=>p.profile===e.target.value)
-        change(first?.name??'')
+        change(secondEdition?e.target.value:first?.name??'')
       }}>
-        {raceGroups.map(name=><option key={name}>{name}</option>)}
-        {editing&&<option value="">Своя раса</option>}
+        {(secondEdition?races.map(r=>r.name):raceGroups).map(name=><option key={name}>{name}</option>)}
+        <option value="">Пользовательская раса</option>
       </select>
     </label>
-    {!group?<label>Название расы<input name="race" maxLength={120} value={custom}
+    {!group?<label>Название расы<input name="race" required placeholder="Введите название расы" maxLength={120} value={custom}
       onChange={e=>setCustom(e.target.value)}/></label>
-      :variants.length===1?<input type="hidden" name="race" value={race}/>
+      :secondEdition||variants.length===1?<input type="hidden" name="race" value={race}/>
       :<label>Подраса<select name="race" value={race} onChange={e=>change(e.target.value)}>
         {variants.map(p=><option key={p.id} value={p.name}>
           {p.name===group?'Без подрасы':p.name.slice(group.length+2,-1).trim()}
@@ -51,22 +51,38 @@ export function Identity({ c, save, close, edition = 2 }: Omit<EditorProps, 'c'>
   const keys = four ? fourthKeys : statKeys
   const [portrait, setPortrait] = useState(c?.portrait ?? 0)
   const [profile, setProfile] = useState(() => c ?? generate('Новый персонаж', species[0].name, ''))
+  const manual=!!profile.customRace||!species.some(r=>r.name===profile.race)
+  function changeRace(race:string){
+    if(!race){
+      setProfile({...profile,race:'',customRace:true})
+      return
+    }
+    const group=profileOf(race)
+    if(!four&&!c) setPortrait(races.findIndex(r=>r.name===race)*2+portrait%2)
+    if(four&&(manual||group!==profileOf(profile.race))){
+      if(race==='Огры') setPortrait(ogrePortrait)
+      else if(group&&(!c||portrait===ogrePortrait)) setPortrait([0,2,6,4,4,6][group.id-1]+portrait%2)
+    }
+    if(c||(!manual&&four&&group===profileOf(profile.race))) setProfile({...profile,race,customRace:undefined})
+    else reroll(race)
+  }
   function reroll(race: string) {
     setProfile(generate('Новый персонаж', race, ''))
   }
   function submit(form: FormData) {
     const name = field(form, 'name')
     if (!name) throw new Error('Укажите имя персонажа.')
-    const updated = { ...profile, stats: { ...profile.stats }, name, portrait, race: field(form, 'race'), career: field(form, 'career'),
+    const updated = { ...profile, stats: { ...profile.stats }, name, portrait, race: field(form, 'race'), customRace:manual||undefined, career: field(form, 'career'),
       age: field(form, 'age'), gender: field(form, 'gender'), origin: field(form, 'origin') }
+    if(!updated.race) throw new Error('Укажите название расы.')
     if (four) Object.assign(updated, careerValues(form, profile))
     if (!c) {
       for (const key of keys) updated.stats[key] = { base: num(form, key), advances: 0 }
       if (updated.fourth) {
-        const p = profileOf(updated.race)!
+        const p = manual?undefined:profileOf(updated.race)
         const resilience = num(form, 'resilience')
         const fate = num(form, 'fate')
-        if (fate < p.fate || resilience < p.resilience || fate + resilience !== p.fate + p.resilience + p.extra)
+        if (p && (fate < p.fate || resilience < p.resilience || fate + resilience !== p.fate + p.resilience + p.extra))
           throw new Error('Распределите ровно ' + p.extra + ' доп. п. между судьбой (' + p.fate + ') и упорством (' + p.resilience + ').')
         updated.fourth.resolve = updated.fourth.resilience = resilience
       } else updated.maxWounds = updated.wounds = num(form, 'maxWounds')
@@ -79,7 +95,7 @@ export function Identity({ c, save, close, edition = 2 }: Omit<EditorProps, 'c'>
     } else save(recalc(updated, !c))
   }
   return <><Modal title={c ? 'Профиль персонажа' : wizard ? (second?'Начальные улучшения · 2 из 2':'Новый персонаж · 1 из 2') : 'Новый персонаж'} close={second?cancel:close} wide>
-    <div hidden={second}>
+    <div className="identity-form" hidden={second}>
     <Form close={close} next={wizard} submit={submit} label={c ? 'Сохранить' : wizard?'Далее':'Создать персонажа'}>
       <div className="portraits">
         {Array.from({ length: four?ogrePortrait+1:8 }, (_, i) =>
@@ -88,34 +104,16 @@ export function Identity({ c, save, close, edition = 2 }: Omit<EditorProps, 'c'>
       </div>
       <label>Имя персонажа<input name="name" required maxLength={120} defaultValue={c?.name} placeholder="Имя и фамилия" /></label>
       <div className="fields">
-        {four ? <RaceFields race={profile.race} editing={!!c} change={race=>{
-          const group=profileOf(race)
-          if(race==='Огры') setPortrait(ogrePortrait)
-          else if(group&&(!c||portrait===ogrePortrait)&&group!==profileOf(profile.race))
-            setPortrait([0,2,6,4,4,6][group.id-1]+portrait%2)
-          if(c||group===profileOf(profile.race)){
-            setProfile({...profile,race})
-          }else{
-            reroll(race)
-          }
-        }}/> : <label>Раса{c ? <input name="race" list="races" maxLength={120} defaultValue={c.race} /> :
-          <select name="race" value={profile.race} onChange={e => {
-            reroll(e.target.value)
-            setPortrait(e.target.selectedIndex * 2 + portrait % 2)
-          }}>
-            {races.map(r => <option key={r.name}>{r.name}</option>)}
-          </select>}</label>}
-        {!four&&<datalist id="races">{races.map(r => <option key={r.name}>{r.name}</option>)}</datalist>}
-        {four ? <CareerFields c={profile} creating={!c} /> : <label>Карьера<input name="career" maxLength={120} list="careers" defaultValue={c?.career} placeholder="Из списка или своя" /></label>}
-        <datalist id="careers">{careers.map(name => <option key={name}>{name}</option>)}</datalist>
+        <RaceFields race={profile.race} manual={manual} secondEdition={!four} change={changeRace}/>
+        {four ? <CareerFields c={profile} creating={!c} /> :
+          <ChoiceField name="career" title="Карьера" options={careers} value={c?.career} empty="Без карьеры"/>}
         <label>Возраст<input name="age" maxLength={120} defaultValue={c?.age} placeholder="В годах" /></label>
-        <label>Пол<input name="gender" maxLength={120} defaultValue={c?.gender} list="gender-options" placeholder="Не указан" />
-          <datalist id="gender-options"><option>Мужской</option><option>Женский</option></datalist></label>
+        <ChoiceField title="Пол" name="gender" options={['Мужской','Женский']} empty="Не указан" value={c?.gender}/>
         <label>Родина<input name="origin" maxLength={120} defaultValue={c?.origin} placeholder="Город, провинция" /></label>
       </div>
       {c ? <p className="hint">Изменения профиля сохранят текущие характеристики и навыки.</p> : <>
         <div className="split"><h3>Начальные значения</h3>
-          <button type="button" className="quiet" onClick={() => reroll(profile.race)}><Dices />Перебросить</button>
+          {!manual&&<button type="button" className="quiet" onClick={() => reroll(profile.race)}><Dices />Перебросить</button>}
         </div>
         <div key={profile.id}>
           <div className={four ? 'fields ten' : 'fields eight'}>{keys.map(key =>
@@ -127,11 +125,11 @@ export function Identity({ c, save, close, edition = 2 }: Omit<EditorProps, 'c'>
             <NumberField name="movement" label="Движение" value={profile.movement} />
           </div>
         </div>
-        {four ? <p className="hint">Дополнительные пункты уже распределены. Можно перераспределить {profileOf(profile.race)!.extra} между судьбой (от {profileOf(profile.race)!.fate}) и упорством (от {profileOf(profile.race)!.resilience}). Здоровье рассчитается при создании. На следующем шаге выберите навыки, таланты и улучшения характеристик.</p> : <p className="hint">Значения сгенерированы для выбранной расы. Их можно заменить своими. Навыки, таланты и первое повышение добавьте в листе.</p>}
+        {manual?<p className="hint">Значения перенесены из предыдущего выбора. Укажите характеристики и ресурсы своей расы по договорённости с ведущим.{four&&' Здоровье рассчитывается для обычного размера.'}</p>:four ? <p className="hint">Дополнительные пункты уже распределены. Можно перераспределить {profileOf(profile.race)!.extra} между судьбой (от {profileOf(profile.race)!.fate}) и упорством (от {profileOf(profile.race)!.resilience}). Здоровье рассчитается при создании. На следующем шаге выберите навыки, таланты и улучшения характеристик.</p> : <p className="hint">Значения сгенерированы для выбранной расы. Их можно заменить своими. Навыки, таланты и первое повышение добавьте в листе.</p>}
       </>}
     </Form>
     </div>
-    {draft && <div hidden={!second}><StartingChoices key={draft.race} c={draft} save={save} close={close} cancel={cancel} back={()=>setSecond(false)}/></div>}
+    {draft && <div hidden={!second}><StartingChoices key={draft.customRace?'custom':draft.race} c={draft} save={save} close={close} cancel={cancel} back={()=>setSecond(false)}/></div>}
   </Modal>
   {confirming && <Modal title="Отменить создание персонажа?" close={()=>confirm(false)}>
     <p>Все введённые данные и выбранные улучшения будут потеряны.</p>

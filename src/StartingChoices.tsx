@@ -1,5 +1,6 @@
 import {useContent,defaults} from './content'
 import { StartingGearFields } from './StartingGearFields'
+import {CustomAncestry,customAncestry} from './CustomAncestry'
 import { collectGear } from './startingGear'
 import {record,today} from './experience'
 import { useState } from 'react'
@@ -35,9 +36,7 @@ function resolveName(name:string,key:string,data:FormData){
   return name.replace(custom,()=> '('+spec+')')
 }
 
-export function finishCreation(c:Character,data:FormData,missing?:string[],content=defaults){
-  const gaps:string[]=[]
-  const people=peoples.find(t=>t.name===c.race)!
+function standardAncestry(people:typeof peoples[number],data:FormData,gaps:string[]){
   const talents=talentSlots(people.talents).flatMap(({options},i)=>{
     const choice=options.length===1?options[0]:field(data,'talent'+i)
     if(!choice) { gaps.push('Не выбран талант №'+(i+1)); return [] }
@@ -55,6 +54,13 @@ export function finishCreation(c:Character,data:FormData,missing?:string[],conte
     if(!name) { gaps.push('Нет специализации — '+raw); return }
     skills.push({...base,name,level})
   })
+  return {talents,skills}
+}
+
+export function finishCreation(c:Character,data:FormData,missing?:string[],content=defaults){
+  const gaps:string[]=[]
+  const people=c.customRace?undefined:peoples.find(t=>t.name===c.race)
+  const {talents,skills}=people?standardAncestry(people,data,gaps):customAncestry(data,gaps,content)
   for(const list of [skills,talents]){
     if(new Set(list.map(t=>t.name.toLowerCase())).size!==list.length)
       throw new Error('Повторяются навыки или таланты. Выберите разные варианты.')
@@ -125,7 +131,7 @@ function Advances({c}:{c:Character}){
 
 type Props={c:Character;save:(c:Character)=>void;close:()=>void;cancel:()=>void;back:()=>void}
 export function StartingChoices({c,save,close,cancel,back}:Props){
-  const people=peoples.find(p=>p.name===c.race)!
+  const people=c.customRace?undefined:peoples.find(p=>p.name===c.race)
   const [levels,set]=useState<Record<number,number>>({})
   const count=(n:number)=>Object.values(levels).filter(v=>v===n).length
   const [pending,setPending]=useState<{sheet:Character;missing:string[]}>()
@@ -138,7 +144,7 @@ export function StartingChoices({c,save,close,cancel,back}:Props){
   }
   return <><Form next close={close} back={back} cancel={cancel} label="Создать персонажа" submit={submit}>
     <p className="hint">{c.name} · {c.race} · Начальные улучшения не расходуют опыт.</p>
-    <section><h3>Таланты народа</h3>
+    {!people?<CustomAncestry/>:<><section><h3>Таланты народа</h3>
       <div className="start-grid">{talentSlots(people.talents).map((slot,i)=><Talent key={i} slot={slot} index={i}/>)}</div>
     </section>
     <section><h3>Навыки народа</h3>
@@ -152,6 +158,7 @@ export function StartingChoices({c,save,close,cancel,back}:Props){
         {!!levels[i]&&name.includes('боевой арго или')&&<select aria-label="Арго" name={'argot'+i}><option>боевой арго</option><option>воровской арго</option></select>}
       </div>)}</div>
     </section>
+    </>}
     <Advances c={c} key={careerInfo(c.fourth!.levelId).career?.id??0}/>
     <StartingGearFields levelId={c.fourth!.levelId}/>
   </Form>

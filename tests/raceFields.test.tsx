@@ -1,6 +1,8 @@
 import {it,expect} from 'vitest'
 import {renderToStaticMarkup} from 'react-dom/server'
 import {RaceFields,Identity} from '../src/Editors'
+import {finishCreation,StartingChoices} from '../src/StartingChoices'
+import {createFourth,exportJSON,importJSON} from '../src/model'
 import peoples from '../src/data/4e/peoples.json'
 
 const fields=(race:string,editing=false)=>renderToStaticMarkup(<RaceFields race={race} editing={editing} change={()=>{}}/>)
@@ -24,4 +26,48 @@ it('сохраняет произвольное название при прав
   const form=(edition:2|4)=>renderToStaticMarkup(<Identity edition={edition} close={()=>{}} save={()=>{}}/>)
   expect(form(4)).toContain('Подраса')
   expect(form(2)).not.toContain('Подраса')
+  for(const edition of [2,4] as const){
+    expect(form(edition)).toContain('Пользовательская раса')
+    expect(form(edition)).not.toContain('<datalist')
+  }
+})
+
+it('позволяет выбрать карьеру, навыки и таланты для своей расы и сохранить их в JSON',()=>{
+  const c=createFourth('Мира',peoples[0].name)
+  c.customRace=true
+  c.race='Дети тумана'
+  c.career='Охотник за головами'
+  c.fourth!.levelId=226
+  const data=new FormData()
+  data.set('raceTalent0','Фортуна')
+  data.set('raceTalent1','__custom')
+  data.set('raceTalent1-detail','Голос тумана')
+  data.set('raceSkill0','Знание')
+  data.set('raceSkill0-detail','Краеведение')
+  data.set('raceSkill3','__custom')
+  data.set('raceSkill3-detail','Чтение следов')
+  data.set('raceSkill3-stat','i')
+  const gaps:string[]=[]
+  const result=importJSON(exportJSON(finishCreation(c,data,gaps)))
+  expect(result).toMatchObject({race:c.race,customRace:true,career:c.career,fourth:{levelId:226}})
+  expect(result.skills).toMatchObject([{name:'Знание (Краеведение)',stat:'int',level:5},{name:'Чтение следов',stat:'i',level:3}])
+  expect(result.talents.map(t=>t.name)).toEqual(['Фортуна','Голос тумана'])
+  expect(result.items.length).toBeGreaterThan(0)
+  expect(gaps.length).toBeGreaterThan(0)
+  const edit=renderToStaticMarkup(<Identity edition={4} c={result} save={()=>{}} close={()=>{}}/>)
+  expect(edit).toContain('value="Дети тумана"')
+  expect(edit).toContain('Охотник за головами')
+  data.set('raceSkill3-detail','Знание (Краеведение)')
+  expect(()=>finishCreation(c,data,[])).toThrow(/Повторяются/)
+})
+
+it('не подставляет стандартные таланты при совпадении названия и поддерживает пропуск второй ступени',()=>{
+  const c={...createFourth('Ива','Огры'),customRace:true}
+  const empty=finishCreation(c,new FormData(),[])
+  expect(empty.talents).toEqual([])
+  expect(empty.skills).toEqual([])
+  const html=renderToStaticMarkup(<StartingChoices c={c} save={()=>{}} close={()=>{}} cancel={()=>{}} back={()=>{}}/>)
+  expect(html).toContain('Свой навык')
+  expect(html).toContain('Свой талант')
+  expect(html).not.toContain('Таланты народа')
 })

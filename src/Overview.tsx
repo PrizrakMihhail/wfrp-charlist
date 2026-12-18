@@ -26,7 +26,7 @@ export function Overview({ c, save, roll, navigate, changeCounter }: SheetProps 
   const keys = fourth ? fourthKeys : statKeys
   const statNames = fourth ? names4 : labels2
   const { career, level } = careerInfo(fourth?.levelId ?? 0)
-  const people = peoples.find(p => p.name === c.race)
+  const people = !c.customRace && peoples.find(p => p.name === c.race)
   const secondary: [string, number, LucideIcon][] = fourth ? [
     ['Скорость', load.speed, Footprints], ['Шаг', load.speed * 2, Footprints], ['Бег', load.run, Zap],
     ['Судьба', c.fate, Clover], ['Упорство', fourth.resilience, Gem],

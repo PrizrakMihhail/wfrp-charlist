@@ -41,7 +41,7 @@ export function Skills({ c, save, roll }: SheetProps) {
   const statNames = c.fourth ? names4 : labels2
   const pro = c.fourth ? 'Профессиональные' : 'Продвинутые'
   const jobSkills = careerSkills(c)
-  const racial = splitSkills(peoples.find(p => p.name === c.race)?.skills ?? '')
+  const racial = c.customRace ? [] : splitSkills(peoples.find(p => p.name === c.race)?.skills ?? '')
   const suggestions = [...new Set([...jobSkills, ...racial])].flatMap(name => {
     const base = catalogue4.find(s => s.name === name.split(' (')[0])
     return base && name !== base.name ? [{ ...base, name }] : []

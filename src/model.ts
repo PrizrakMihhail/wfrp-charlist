@@ -50,6 +50,7 @@ const characterFields = z.strictObject({
   updatedAt: z.iso.datetime({ offset: true }),
   name: label.regex(/\S/),
   race: label,
+  customRace: z.boolean().optional(),
   career: label,
   portrait: z.int().min(0).max(ogrePortrait),
   age: label,
@@ -240,7 +241,7 @@ export function corruptionLimit(c: Character) {
 
 export function health(c: Character) {
   const { s, t, wp } = statsOf(c)
-  const size = profileOf(c.race)?.size
+  const size = c.customRace ? undefined : profileOf(c.race)?.size
   const strength = size === 'small' ? 0 : Math.floor(s / 10)
   return (strength + 2 * Math.floor(t / 10) + Math.floor(wp / 10)) * (size === 'large' ? 2 : 1)
     + ranks(c,51) * Math.floor(t / 10)

@@ -20,3 +20,17 @@
 .start-stat span:last-child{text-align:right}
 .start-grid input {margin-top:5px}
 @media(max-width:550px){.start-grid{grid-template-columns:1fr}.start-stat{font-size:12px;grid-template-columns:1fr 32px 22px 32px 60px}}
+.choice-field,.race-pick {display:grid;min-width:0;gap:6px;align-content:start}
+.race-talent {display:flex;align-items:center;gap:8px;margin:8px 0}
+.race-talent .race-pick {flex:1}
+.start-grid .race-pick {align-self:start}
+dialog:has(.identity-form) .modal-body select {
+  appearance:none;
+  padding-right:30px;
+  text-overflow:ellipsis;
+  cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%23ae894f' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:right 9px center;
+}
+dialog:has(.identity-form) .modal-body select:hover {border-color:var(--gold)}

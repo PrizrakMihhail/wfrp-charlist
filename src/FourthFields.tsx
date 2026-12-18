@@ -8,6 +8,23 @@ import careers from './data/4e/careers.json'
 import reference from './data/4e/reference.json'
 import { field, num } from './ui'
 
+export function ChoiceField({name,title,options,value='',empty='Не указано'}:{
+  name:string;title:string;options:string[];value?:string;empty?:string
+}){
+  const [selected,setSelected]=useState(value&&!options.includes(value)?'__custom':value)
+  const [text,setText]=useState(selected==='__custom'?value:'')
+  const own=selected==='__custom'
+  return <div className="choice-field">
+    <label>{title}<select name={own?undefined:name} value={selected} onChange={e=>setSelected(e.target.value)}>
+      <option value="">{empty}</option>
+      {options.map(option=><option key={option}>{option}</option>)}
+      <option value="__custom">Свой вариант</option>
+    </select></label>
+    {own&&<input name={name} aria-label={title+' · свой вариант'} placeholder="Введите свой вариант"
+      maxLength={120} value={text} onChange={e=>setText(e.target.value)}/>}
+  </div>
+}
+
 export function CareerFields({ c, creating }: { c: Character; creating: boolean }) {
   const content=useContent()
   const { career } = careerInfo(c.fourth!.levelId)
@@ -29,17 +46,17 @@ export function CareerFields({ c, creating }: { c: Character; creating: boolean 
       <option value="0">Своя или без карьеры</option>
       {careers.filter(job=>job.id===career?.id||allowed(job,content)).map(job => <option value={job.id} key={job.id}>{job.name} · {job.group}</option>)}
     </select></label>
-    {creating && <div className="career-roll">
+    {creating && !c.customRace && <div className="career-roll">
       <button type="button" className="quiet" onClick={randomCareer}><Dices />Случайная карьера</button>
       <span role="status">{roll?.race === c.race ? roll.message : 'По таблице выбранного народа'}</span>
     </div>}
     {selected ? <label>Ступень и сословие<select name="levelId" key={id + '-' + roll?.turn} defaultValue={selected.id}>
       {available.map(l => <option key={l.id} value={l.id}>{l.tier}. {l.name} · {l.status}</option>)}
     </select></label> : <label>Название карьеры<input maxLength={120} name="career" defaultValue={career ? '' : c.career} /></label>}
-    {(['motivation','star-sign'] as const).map(key => <label key={key}>{key === 'motivation' ? 'Мотивация' : 'Звёздный знак'}
-      <input name={key} list={key} maxLength={120} defaultValue={key === 'motivation' ? c.fourth?.motivation : c.fourth?.sign} />
-      <datalist id={key}>{reference.filter(t => t.source === key).map(t => <option key={t.id}>{t.name}</option>)}</datalist>
-    </label>)}
+    {(['motivation','star-sign'] as const).map(key => <ChoiceField key={key} name={key}
+      title={key === 'motivation' ? 'Мотивация' : 'Звёздный знак'}
+      value={key === 'motivation' ? c.fourth?.motivation : c.fourth?.sign}
+      options={[...new Set(reference.filter(t => t.source === key).map(t=>t.name))]}/>)}
   </>
 }
 

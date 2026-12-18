@@ -2,7 +2,7 @@ import {SheetCounter} from './SheetCounter'
 import {AmmoButton} from './Ammo'
 import {combinedFeatures,selectedAmmo} from './gear'
 import {RangeValue} from './Range'
-import {active,initialValue} from './talentEffects'
+import {active,initialValue,talentNotes} from './talentEffects'
 import { useState, type ReactNode } from 'react'
 import { sheetSkills } from './Player'
 import { current, skillTarget, fourthKeys, loadStatus, corruptionLimit, type Character, type Skill } from './model'
@@ -113,7 +113,7 @@ export function ClassicSheet({c,roll,save}:SheetProps){
           <Block title="Опыт"><Fields values={{Свободно:c.xp-c.spentXP,Потрачено:c.spentXP,Всего:c.xp}}/></Block>
           <Block title="Таланты и черты"><Grid heads={['Название','Ур.','Проверки / заметки']} rows={c.talents.map((t,index)=>[
             <button aria-haspopup="dialog" onClick={()=>setTalent(index)}>{f.autoTalents&&active(c,t)&&"✓ "}{t.name}</button>,
-            t.rank??1,(!t.trait&&talentInfo(t.name)?.checks&&(!t.notes||t.notes.startsWith('Таланты · Максимум — ')))?talentInfo(t.name)?.checks:t.notes||'—'
+            t.rank??1,talentNotes(t)||(!t.trait&&talentInfo(t.name)?.checks)||'—'
           ])}/></Block>
           <Block title="Личные амбиции"><Fields values={{Краткосрочная:f.shortGoal,Долгосрочная:f.longGoal,Мотивация:f.motivation}}/></Block>
           <Block title={f.party||'Команда'}><Fields values={{Участники:p?.team,Краткосрочная:p?.teamShort,Долгосрочная:p?.teamLong}}/></Block>

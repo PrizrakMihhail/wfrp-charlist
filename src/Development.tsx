@@ -5,7 +5,8 @@ import { progress, changePrice } from './career'
 import { Award, BookOpen, Plus, TrendingUp } from 'lucide-react'
 import { type Character } from './model'
 import { careerInfo } from './fourth'
-import { advance, canSpecialize, choices, journal, kinds, modes, price, record, sourceText, today, type Entry, type Mode, type Kind } from './experience'
+import { advance, canSpecialize, choices, journal, kinds, modes, price, record, sourceText, talentMax, today, type Entry, type Mode, type Kind } from './experience'
+import { talentInfo } from './talentEffects'
 import { costDetails,type PurchaseTarget } from './planner'
 import { Edit, field, Form, Modal, num, Panel, type SheetProps } from './ui'
 
@@ -99,6 +100,7 @@ export function Training({c,save,plan,close,initial}:PurchaseTarget & {c:Charact
   const [mode,setMode] = useState<Mode>(c.fourth?.levelId?'career':'outside')
   const [kind,setKind] = useState<Kind>(initial?.kind??'stat')
   const [name,select] = useState(initial?.name??'')
+  const [specialization,setSpecialization] = useState('')
   const [steps,setSteps] = useState('1')
   const [message,setMessage] = useState('')
   const { level } = careerInfo(c.fourth!.levelId)
@@ -106,11 +108,13 @@ export function Training({c,save,plan,close,initial}:PurchaseTarget & {c:Charact
   const item = options.find(x=>x.name===name) ?? options[0]
   const count = +steps
   const blocked = !gratis && mode==='outside' && kind==='talent'
-  const cost = !blocked && item && count>0 && count<=999 ? price(kind,item.level,count,gratis?'bonus':mode) : 0
-  const free = c.xp-c.spentXP
-  const maxed = item?.max!==undefined && item.level+count>item.max
   const special = item && canSpecialize(kind,item)
-  function reset() { select('');setSteps('1');setMessage('') }
+  const target = special && specialization.trim() ? item.name.split(' (')[0]+' ('+specialization.trim()+')' : item?.name??''
+  const cost = !blocked && item && count>0 && count<=999 ? price(kind,item.level,count,gratis?'bonus':mode,target) : 0
+  const free = c.xp-c.spentXP
+  const maximum = kind==='talent'?talentMax(c,target):item?.max
+  const maxed = maximum!==undefined && item.level+count>maximum
+  function reset() { select('');setSpecialization('');setSteps('1');setMessage('') }
   return <Modal title={plan?'Запланировать повышение':'Прокачка'} close={close} wide><div className="training">
     <p className="hint">{level ? c.career+' · '+level.tier+'. '+level.name : 'Для карьерных повышений выберите ступень в карьерном пути.'}</p>
     <div className="options">{(Object.keys(modes) as Mode[]).filter(m=>m!=='bonus').map(m=>
@@ -126,8 +130,6 @@ export function Training({c,save,plan,close,initial}:PurchaseTarget & {c:Charact
       event.preventDefault()
       const data = new FormData(event.currentTarget)
       try {
-        const specialization = field(data,'special')
-        const target = specialization ? item.name.split(' (')[0]+' ('+specialization+')' : item.name
         if(plan){
           plan({kind,name:item.name,target,steps:count,mode:gratis?'bonus':mode,comment:field(data,'comment')})
           close()
@@ -138,21 +140,25 @@ export function Training({c,save,plan,close,initial}:PurchaseTarget & {c:Charact
         const note = event.currentTarget.elements.namedItem('comment') as HTMLTextAreaElement
         note.value = ''
         select(target)
+        setSpecialization('')
         setSteps('1')
         setMessage('Сохранено · '+updated.xpLog!.at(-1)!.title)
       } catch(e) { setMessage(e instanceof Error ? e.message : 'Не удалось сохранить повышение.') }
     }}>
-      <label>Что повысить<select value={item.name} onChange={e=>{select(e.target.value);setMessage('')}}>
+      <label>Что повысить<select value={item.name} onChange={e=>{select(e.target.value);setSpecialization('');setMessage('')}}>
         {options.map(o=><option key={o.name} value={o.name}>{o.name} · {o.level} → {o.level+1}{o.max!==undefined?' (макс. '+o.max+')':''}</option>)}
       </select></label>
-      {special && <label>Специализация (необязательно)<input name="special" placeholder="Уточнение в скобках" maxLength={Math.max(1,117-item.name.split(' (')[0].length)} /></label>}
+      {special && <label>Специализация (необязательно)<input name="special" value={specialization} onChange={e=>setSpecialization(e.target.value)} placeholder="Уточнение в скобках" maxLength={Math.max(1,117-item.name.split(' (')[0].length)} /></label>}
+      {kind==='talent'&&talentInfo(target)?.id===69&&!maxed&&<p className="hint">
+        {maximum===undefined?'Максимум равен числу заклинаний выбранной школы. Укажите Нургла, Слаанеша или Тзинча для расчёта.':'Максимум по числу заклинаний школы — '+maximum+'.'}
+      </p>}
       <div className="fields">
         <label>Число повышений<input type="number" min="1" max={999-item.level} value={steps} required onChange={e=>{setSteps(e.target.value);setMessage('')}}/></label>
         <div className="advance-cost">Повышения {item.level} → {item.level+count}<strong>{cost} опыта</strong></div>
       </div>
-      {plan&&!gratis&&count>0&&count<=999&&<p className="hint">Расчёт · {costDetails(kind,item.level,count,mode)} = {cost} опыта</p>}
+      {plan&&!gratis&&count>0&&count<=999&&<p className="hint">Расчёт · {costDetails(kind,item.level,count,mode,target)} = {cost} опыта</p>}
       <Comment/>
-      {maxed && <p className="hint">Максимум таланта — {item.max}.{gratis?' Бесплатное повышение превысит предел.':''}</p>}
+      {maxed && <p className="hint">Максимум таланта — {maximum}.{gratis?' Бесплатное повышение превысит предел.':''}</p>}
       <p className={cost>free?'error':'hint'}>{cost>free?'Не хватает опыта — '+(cost-free):'Останется свободного опыта — '+(free-cost)}</p>
       <button className="primary full" disabled={(!plan&&cost>free) || (maxed && !gratis)}>{plan?'Добавить в план':gratis?'Повысить бесплатно':'Повысить за '+cost+' опыта'}</button>
     </form> : <p>Нет доступных повышений в этой категории.</p>)}

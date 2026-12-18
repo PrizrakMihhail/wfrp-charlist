@@ -5,7 +5,7 @@ import {fourthKeys,type Skill} from './model'
 import {names4} from './fourth'
 import {field} from './ui'
 import skills from './data/4e/skills.json'
-import talents from './data/4e/talents.json'
+import {learnableTalents as talents} from './talentEffects'
 
 const levels=[5,5,5,3,3,3]
 const own='__custom'

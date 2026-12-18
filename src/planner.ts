@@ -17,11 +17,11 @@ export const planSchema=z.array(z.discriminatedUnion('kind',[
 export type PlanStep=z.infer<typeof planSchema>[number]
 export type PurchaseTarget={save:(c:Character)=>void;plan?:never}|{save?:never;plan:(step:PlanStep)=>void}
 
-export function costDetails(kind:Kind,start:number,steps:number,mode:Mode){
+export function costDetails(kind:Kind,start:number,steps:number,mode:Mode,name=''){
   if(mode==='bonus') return 'Бесплатно'
   const groups:{cost:number;count:number}[]=[]
   for(let i=0;i<steps;i++){
-    const cost=price(kind,start+i,1,mode==='outside'?'career':mode)
+    const cost=price(kind,start+i,1,mode==='outside'?'career':mode,name)
     const last=groups.at(-1)
     if(last?.cost===cost) last.count++
     else groups.push({cost,count:1})
@@ -45,7 +45,7 @@ function execute(c:Character,step:PlanStep,content:typeof defaults,preview:boole
   if(target!==name&&(!canSpecialize(kind,item)||!target.startsWith(name.split(' (')[0]+' (')||!target.endsWith(')')))
     throw new Error('Выберите специализацию заново.')
   const next=advance(c,kind,item,steps,mode,comment,target,options)
-  return {next,details:costDetails(kind,item.level,steps,mode)}
+  return {next,details:costDetails(kind,item.level,steps,mode,target)}
 }
 
 type Result={entry:Entry;details:string;balance:number;complete:boolean;readiness:string}
@@ -87,7 +87,7 @@ export function completionEstimate(c:Character,state=progress(c)){
   const {stats,skills,talents,target,skillCount,talentCount}=state
   const needed=(kind:Kind,goal:number)=>(item:typeof skills[number])=>{
     const steps=Math.max(0,goal-item.level)
-    return {name:item.name,steps,cost:price(kind,item.level,steps,'career')}
+    return {name:item.name,steps,cost:price(kind,item.level,steps,'career',item.name)}
   }
   const missing=stats.map(needed('stat',target)).filter(x=>x.steps)
   const slots=new Map<string,string>()

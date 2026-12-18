@@ -8,13 +8,23 @@ const norm=(s:string)=>s.trim().toLowerCase().replaceAll('ё','е')
 const base=(s:string)=>norm(s.split('(')[0])
 const catalogue=new Map(talents.map(t=>[base(t.name),{...t,...texts[t.id]}]))
 export const talentInfo=(name:string)=>catalogue.get(base(name))
+export const learnableTalents=talents.filter(t=>!t.table)
+
+// Older sheets copied the catalogue maximum into the notes field.
+export function talentNotes(t:Talent){
+  const info=!t.trait&&talentInfo(t.name)
+  if(info&&t.notes==='Таланты · Максимум — '+(info.id===69?'Нет':info.max)) return ''
+  return t.notes
+}
 
 // These six passives were included before the activation controls existed.
 const passive=new Set([21,44,51,119,135,153])
 export function active(c:Character,t:Talent){
   if(!c.fourth||t.trait||t.rank===0) return false
+  const info=talentInfo(t.name)
+  if(info?.table) return false
   if(c.fourth.autoTalents&&t.active!==undefined) return t.active
-  return passive.has(talentInfo(t.name)?.id??0)
+  return passive.has(info?.id??0)
 }
 
 export function ranks(c:Character,id:number){

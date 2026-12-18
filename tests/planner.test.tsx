@@ -1,6 +1,6 @@
 import {it,expect} from 'vitest'
 import {renderToStaticMarkup} from 'react-dom/server'
-import {advance,choices,sourceText} from '../src/experience'
+import {advance,choices,sourceText,talentMax} from '../src/experience'
 import {changeCareer,progress} from '../src/career'
 import {applyPlan,previewPlan,compareTransition,planSchema,type PlanStep} from '../src/planner'
 import {PlannerPage} from '../src/PlannerPage'
@@ -9,6 +9,26 @@ import {exampleFourth} from './fixtures'
 
 const skill:PlanStep={kind:'skill',name:'Атлетика',target:'Атлетика',mode:'career',steps:1,comment:''}
 const transition:PlanStep={kind:'transition',id:227,path:'next',free:false,comment:'Новая ступень'}
+
+it('считает уровни магии Хаоса по 100 опыта и ограничивает их числом заклинаний выбранной школы',()=>{
+  const c=exampleFourth()
+  const name='Магия Хаоса (Школа)'
+  const target='Магия Хаоса (Нургл)'
+  const step:PlanStep={kind:'talent',name,target,steps:2,mode:'training',comment:''}
+  const item=choices(c,'talent').find(t=>t.name===name)!
+  expect(talentMax(c,'Магия Хаоса (Тзинч)')).toBe(1)
+  expect(talentMax(c,'Магия Хаоса (Школа Слаанеша)')).toBe(3)
+  expect(talentMax(c,target)).toBe(2)
+  expect(talentMax(c,name)).toBeUndefined()
+  expect(previewPlan(c,[step]).rows[0]).toMatchObject({details:'2 × 100',entry:{amount:200}})
+  const updated=advance(c,'talent',item,2,'training','',target)
+  expect(applyPlan(c,[step])).toEqual(updated)
+  expect(previewPlan(c,[{...step,steps:3}]).error).toMatch(/максимум/)
+  const taken=choices(updated,'talent').find(t=>t.name===target)!
+  expect(()=>advance(updated,'talent',taken,1,'training','')).toThrow(/максимум/)
+  expect(()=>advance(updated,'talent',item,1,'training','','Магия Хаоса (Школа Нургла)')).toThrow(/существующую/)
+  expect(advance(updated,'talent',taken,1,'bonus','Дар').spentXP).toBe(updated.spentXP)
+})
 
 it('план не меняет лист и пересчитывает цену при переходе через пять повышений',()=>{
   const c=exampleFourth()

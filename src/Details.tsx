@@ -13,7 +13,7 @@ import { statKeys, fourthKeys, recalc, skillTarget, type Skill, type Character, 
 import { catalogue, zones } from './library'
 import { careerSkills, labels2, names4, catalogue4, splitSkills } from './fourth'
 import { Reference } from './Reference'
-import talents4 from './data/4e/talents.json'
+import {learnableTalents as talents4} from './talentEffects'
 import peoples from './data/4e/peoples.json'
 import talents from './data/talents.json'
 import { Edit, Panel, Form, Modal, NumberField, field, num, type SheetProps } from './ui'

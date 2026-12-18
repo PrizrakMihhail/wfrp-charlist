@@ -1,6 +1,7 @@
 import { current, fourthKeys, recalc, type Attribute, type Character, type Skill } from './model'
 import { careerInfo, careerSkills, catalogue4, names4, splitSkills } from './fourth'
-import talents from './data/4e/talents.json'
+import { learnableTalents as talents, talentInfo } from './talentEffects'
+import magic from './data/4e/magic.json'
 import skills from './data/4e/skills.json'
 
 export type Entry = NonNullable<Character['xpLog']>[number]
@@ -63,9 +64,11 @@ const rates = {
   stat:[25,30,40,50,70,90,120,150,190,230,280,330,390,450,520],
   skill:[10,15,20,30,40,60,80,110,140,180,220,270,320,380,440],
 }
-export function price(kind:Kind, level:number, steps:number, mode:Mode) {
+export function price(kind:Kind, level:number, steps:number, mode:Mode, name='') {
   if (mode === 'bonus') return 0
   if (kind === 'talent' && mode === 'outside') throw new Error('Для таланта вне карьеры выберите обучение.')
+  const fixed = kind==='talent' ? talentInfo(name)?.costPerRank : undefined
+  if (fixed !== undefined) return fixed*steps
   let cost = 0
   for (let i=level; i<level+steps; i++)
     cost += kind === 'talent' ? (i+1)*100 : rates[kind][Math.min(14,Math.floor(i/5))]
@@ -74,9 +77,18 @@ export function price(kind:Kind, level:number, steps:number, mode:Mode) {
 
 const norm = (name:string) => name.trim().toLowerCase().replaceAll('ё','е')
 const base = (name:string) => norm(name.split(' (')[0])
-// Keep the first template for a base name, including when a draft is replayed many times.
-const talentCaps=new Map([...talents].reverse().map(t=>[base(t.name),t.max]))
 const skillTemplates=new Map([...catalogue4].reverse().map(s=>[base(s.name),s]))
+// The career uses «Тзинч», while the spell catalogue uses «Школа Тзинча».
+function chaosSchool(name:string) {
+  const school=norm(name).match(/\(\s*(?:школа\s+)?([^)]+)\)/)?.[1].trim()
+  return school?.replace(/^(нургл|тзинч|слаанеш)а$/, '$1')
+}
+const chaosLimits=new Map<string,number>()
+for(const spell of magic) {
+  if(spell.source!=='spell'||!spell.group.startsWith('Магия Хаоса (')) continue
+  const school=chaosSchool(spell.group)
+  if(school) chaosLimits.set(school,(chaosLimits.get(school)??0)+1)
+}
 export function canSpecialize(kind:Kind, item:Choice) {
   if (item.level || kind==='stat') return false
   if (/\((люб|на выбор)/i.test(item.name)) return true
@@ -84,12 +96,15 @@ export function canSpecialize(kind:Kind, item:Choice) {
   return item.name.includes('(') && talents.some(t=>t.name===item.name)
 }
 export function talentMax(c:Character, name:string) {
-  const cap = talentCaps.get(base(name))
+  const talent = talentInfo(name)
+  if (talent?.id===69) return chaosLimits.get(chaosSchool(name)??'')
+  const cap = talent?.max
   if (!cap || cap === 'Нет') return
   if (Number(cap)) return Number(cap)
   return cap.split(' + ').reduce((n,part) => {
     const key = fourthKeys.find(k => 'Р'+names4[k][0] === part)
-    return n + (key ? Math.floor(current(c,key)/10) : 0)
+    if (!key) throw new Error('Неизвестный максимум таланта — '+part)
+    return n + Math.floor(current(c,key)/10)
   },0)
 }
 export function choices(c:Character, kind:Kind):Choice[] {
@@ -113,7 +128,7 @@ export function choices(c:Character, kind:Kind):Choice[] {
   const seen = new Set<string>()
   const rows:Choice[] = []
   for (const name of all) {
-    if (!name || seen.has(norm(name))) continue
+    if (!name || seen.has(norm(name)) || (kind==='talent'&&talentInfo(name)?.table)) continue
     seen.add(norm(name))
     const allowed = job.some(s => norm(s) === norm(name) ||
       (base(s) === base(name) && name.includes(' (') && /\((люб|на выбор)/i.test(s)))
@@ -134,13 +149,18 @@ export function advance(c:Character, kind:Kind, choice:Choice, steps:number, mod
   if (!c.fourth || (mode === 'career' && !choice.career) || (mode === 'outside' && choice.career))
     throw new Error('Проверьте доступность повышения.')
   const name = customName.trim() || choice.name
-  if (norm(name)!==norm(choice.name) && choices(c,kind).some(x=>norm(x.name)===norm(name)))
-    throw new Error('Выберите существующую запись в списке.')
+  if (norm(name)!==norm(choice.name)) {
+    const school=kind==='talent'&&talentInfo(name)?.id===69 ? chaosSchool(name) : undefined
+    if (choices(c,kind).some(x=>norm(x.name)===norm(name) ||
+      (school && talentInfo(x.name)?.id===69 && chaosSchool(x.name)===school)))
+      throw new Error('Выберите существующую запись в списке.')
+  }
   const next = choice.level + steps
   if (!Number.isInteger(steps) || steps<1 || next>999) throw new Error('Проверьте число повышений.')
-  if (mode !== 'bonus' && choice.max !== undefined && next > choice.max)
+  const maximum = kind==='talent' ? talentMax(c,name)??choice.max : choice.max
+  if (mode !== 'bonus' && maximum !== undefined && next > maximum)
     throw new Error('Достигнут максимум таланта. Превысить его можно только по решению мастера.')
-  const amount = price(kind,choice.level,steps,mode)
+  const amount = price(kind,choice.level,steps,mode,name)
   const updated = purchase(c,{ kind:mode==='bonus'?'bonus':'advance', amount, comment, date:today(),
     source:mode,levelId:c.fourth.levelId,title:modes[mode]+' · '+name+' · '+choice.level+' → '+next },options)
   if (kind==='stat' && choice.key) {

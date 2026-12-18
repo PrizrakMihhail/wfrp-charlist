@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Medal, Power } from 'lucide-react'
 import { Edit, Modal } from './ui'
 import { toggleTalent, type Character } from './model'
-import {active,effectSummary,talentInfo,type Talent} from './talentEffects'
+import {active,effectSummary,talentInfo,talentNotes,type Talent} from './talentEffects'
 import './talents.css'
 export {talentInfo}
 
@@ -12,7 +12,7 @@ type Controls={c:Character;save:(c:Character)=>void;index:number}
 export function TalentSwitch({c,save,index}:Controls){
   const [error,setError]=useState('')
   const entry=c.talents[index]
-  if(!c.fourth?.autoTalents||!entry||entry.trait||entry.rank===0) return null
+  if(!c.fourth?.autoTalents||!entry||entry.trait||entry.rank===0||talentInfo(entry.name)?.table) return null
   const on=active(c,entry)
   function toggle(){
     const next=toggleTalent(c,index)
@@ -32,16 +32,16 @@ export function TalentSwitch({c,save,index}:Controls){
 
 export function TalentCard({entry,fourth,close,preview=false,controls}:{controls?:Controls;entry:Talent;fourth:boolean;close:()=>void;preview?:boolean}){
   const book=fourth&&!entry.trait?talentInfo(entry.name):undefined
-  const notes=book && entry.notes==='Таланты · Максимум — '+book.max?'':entry.notes
+  const notes=book?talentNotes(entry):entry.notes
   return <Modal title={entry.name} close={close} wide>
     <div className="talent-card">
       <div className="item-heading"><Medal size={30}/><div>
-        <b>{entry.trait?'Черта':'Талант'}</b>
-        {fourth&&!preview&&' · Уровень '+(entry.rank??1)}
-        {book&&' · Максимум '+(book.max==='Нет'?'без ограничения':book.max)}
-        {book&&<small>{book.en} · {book.book}</small>}
+        <b>{entry.trait?'Черта':book?.table?'Таблица':'Талант'}</b>
+        {fourth&&!preview&&!book?.table&&' · Уровень '+(entry.rank??1)}
+        {book&&!book.table&&' · Максимум — '+(book.max==='Нет'?'без ограничения':book.max)}
+        {book&&<small>{book.en} · {book.book}{book.page&&', стр. '+book.page}</small>}
       </div></div>
-      {controls?.c.fourth?.autoTalents&&!entry.trait&&<div className="talent-action">
+      {controls?.c.fourth?.autoTalents&&!entry.trait&&!book?.table&&<div className="talent-action">
         <TalentSwitch {...controls}/><span>{effectSummary(entry)}</span>
       </div>}
       {book?.checks&&<div className="talent-checks"><b>Проверки</b><p>{book.checks}</p></div>}

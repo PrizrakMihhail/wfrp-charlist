@@ -11,6 +11,33 @@ import { Avatar, Form, Modal, NumberField, field, num } from './ui'
 
 type EditorProps = { c: Character; save: (c: Character) => void; close: () => void }
 
+const raceGroups = [...new Set(peoples.map(p=>p.profile))]
+
+export function RaceFields({race,editing,change}:{race:string;editing:boolean;change:(race:string)=>void}){
+  const group=peoples.find(p=>p.name===race)?.profile
+  const variants=peoples.filter(p=>p.profile===group)
+  const [custom,setCustom]=useState(group?'':race)
+  return <>
+    <label className={variants.length===1?'single-race':undefined}>Раса
+      <select value={group??''} onChange={e=>{
+        const first=peoples.find(p=>p.profile===e.target.value)
+        change(first?.name??'')
+      }}>
+        {raceGroups.map(name=><option key={name}>{name}</option>)}
+        {editing&&<option value="">Своя раса</option>}
+      </select>
+    </label>
+    {!group?<label>Название расы<input name="race" maxLength={120} value={custom}
+      onChange={e=>setCustom(e.target.value)}/></label>
+      :variants.length===1?<input type="hidden" name="race" value={race}/>
+      :<label>Подраса<select name="race" value={race} onChange={e=>change(e.target.value)}>
+        {variants.map(p=><option key={p.id} value={p.name}>
+          {p.name===group?'Без подрасы':p.name.slice(group.length+2,-1).trim()}
+        </option>)}
+      </select></label>}
+  </>
+}
+
 export function Identity({ c, save, close, edition = 2 }: Omit<EditorProps, 'c'> & { c?: Character; edition?: Edition }) {
   const four = edition === 4
   const wizard = four && !c
@@ -61,15 +88,22 @@ export function Identity({ c, save, close, edition = 2 }: Omit<EditorProps, 'c'>
       </div>
       <label>Имя персонажа<input name="name" required maxLength={120} defaultValue={c?.name} placeholder="Имя и фамилия" /></label>
       <div className="fields">
-        <label>{four ? 'Народ' : 'Раса'}{c ? <input name="race" list="races" maxLength={120} defaultValue={c.race} /> :
+        {four ? <RaceFields race={profile.race} editing={!!c} change={race=>{
+          const group=profileOf(race)
+          if(c||group===profileOf(profile.race)){
+            setProfile({...profile,race})
+          }else{
+            reroll(race)
+            setPortrait([0,2,6,4,4,6,2][group!.id-1]+portrait%2)
+          }
+        }}/> : <label>Раса{c ? <input name="race" list="races" maxLength={120} defaultValue={c.race} /> :
           <select name="race" value={profile.race} onChange={e => {
             reroll(e.target.value)
-            const group = profileOf(e.target.value)?.id ?? 1
-            setPortrait((four ? [0, 2, 6, 4, 4, 6, 2][group - 1] : e.target.selectedIndex * 2) + portrait % 2)
+            setPortrait(e.target.selectedIndex * 2 + portrait % 2)
           }}>
-            {species.map(r => <option key={r.name}>{r.name}</option>)}
-          </select>}</label>
-        <datalist id="races">{species.map(r => <option key={r.name}>{r.name}</option>)}</datalist>
+            {races.map(r => <option key={r.name}>{r.name}</option>)}
+          </select>}</label>}
+        {!four&&<datalist id="races">{races.map(r => <option key={r.name}>{r.name}</option>)}</datalist>}
         {four ? <CareerFields c={profile} creating={!c} /> : <label>Карьера<input name="career" maxLength={120} list="careers" defaultValue={c?.career} placeholder="Из списка или своя" /></label>}
         <datalist id="careers">{careers.map(name => <option key={name}>{name}</option>)}</datalist>
         <label>Возраст<input name="age" maxLength={120} defaultValue={c?.age} placeholder="В годах" /></label>

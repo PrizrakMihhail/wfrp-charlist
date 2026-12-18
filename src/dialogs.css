@@ -41,6 +41,7 @@ input[type="number"] { appearance: textfield }
 input::-webkit-inner-spin-button { appearance: none }
 textarea { min-height: 115px; resize: vertical }
 .fields { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+.fields .single-race {grid-column:1/-1}
 .fields.eight { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px }
 .eight label, .eight input { text-align: center; padding-inline: 3px }
 .fields.three { grid-template-columns: repeat(3, minmax(0, 1fr)) }

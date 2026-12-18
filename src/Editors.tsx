@@ -1,3 +1,4 @@
+import {ContentContext,preferencesFor} from './content'
 import { StartingChoices } from './StartingChoices'
 import {StartingCareer} from './StartingCareer'
 import { useState } from 'react'
@@ -74,6 +75,7 @@ export function RaceFields({race,secondEdition=false,manual,change}:{race:string
 export function Identity({ c, save, close, edition = 2 }: Omit<EditorProps, 'c'> & { c?: Character; edition?: Edition }) {
   const four = edition === 4
   const wizard = four && !c
+  const [preferences,setPreferences]=useState(()=>preferencesFor(c))
   const [draft,setDraft]=useState<Character>()
   const [step,setStep]=useState(1)
   const [start,setStart]=useState<{sheet:Character;missing:string[]}>()
@@ -121,12 +123,13 @@ export function Identity({ c, save, close, edition = 2 }: Omit<EditorProps, 'c'>
       updated.movement = num(form, 'movement')
     }
     if(wizard){
+      updated.fourth={...updated.fourth!,preferences}
       setDraft(updated)
       setStep(2)
     } else save(recalc(updated, !c))
   }
   const title=['Новый персонаж','Начальные улучшения','Навыки и талант карьеры'][step-1]
-  return <><Modal title={c ? 'Профиль персонажа' : wizard ? title+' · '+step+' из 3' : 'Новый персонаж'} close={step>1?cancel:close} wide>
+  return <ContentContext.Provider value={preferences}><Modal title={c ? 'Профиль персонажа' : wizard ? title+' · '+step+' из 3' : 'Новый персонаж'} close={step>1?cancel:close} wide>
     <div className="identity-form" hidden={step!==1}>
     <Form close={close} next={wizard} submit={submit} label={c ? 'Сохранить' : wizard?'Далее':'Создать персонажа'}>
       <div className="portraits">
@@ -135,6 +138,11 @@ export function Identity({ c, save, close, edition = 2 }: Omit<EditorProps, 'c'>
             onClick={() => setPortrait(i)}><Avatar index={i} /></button>)}
       </div>
       <label>Имя персонажа<input name="name" required maxLength={120} defaultValue={c?.name} placeholder="Имя и фамилия" /></label>
+      {wizard&&<details>
+        <summary>Настройки справочников</summary>
+        <label><input type="checkbox" checked={preferences.legacy} onChange={e=>setPreferences({...preferences,legacy:e.target.checked})}/>Устаревший контент</label>
+        <label><input type="checkbox" checked={preferences.homebrew} onChange={e=>setPreferences({...preferences,homebrew:e.target.checked})}/>Домашние правила</label>
+      </details>}
       <div className="fields">
         <RaceFields race={profile.race} manual={manual} secondEdition={!four} change={changeRace}/>
         {four ? <CareerFields c={profile} creating={!c} /> :
@@ -172,7 +180,7 @@ export function Identity({ c, save, close, edition = 2 }: Omit<EditorProps, 'c'>
     <p>Все введённые данные и выбранные улучшения будут потеряны.</p>
     <div className="form-actions"><button className="outline" onClick={()=>confirm(false)}>Продолжить создание</button>
       <button className="danger solid" onClick={close}>Отменить создание</button></div>
-  </Modal>}</>
+  </Modal>}</ContentContext.Provider>
 }
 
 export function Characteristics({ c, save, close }: EditorProps) {

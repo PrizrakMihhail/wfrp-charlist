@@ -1,3 +1,4 @@
+import {withPreferences} from './content'
 import { useEffect, useRef, useState } from 'react'
 import { charSchema, newId, type Character, type Edition } from './model'
 import * as cloud from './cloud'
@@ -109,7 +110,7 @@ export function useLibrary() {
   }
 
   function save(input: Character) {
-    const result = charSchema.safeParse({ ...input, updatedAt: new Date().toISOString() })
+    const result = charSchema.safeParse({ ...withPreferences(input), updatedAt: new Date().toISOString() })
     if (!result.success) throw new Error('Проверьте значения полей. Размер листа ограничен 1 МиБ, каждый список — 500 записями.')
     const sheet = result.data
     if (owner) {

@@ -26,6 +26,9 @@ const notes = text.max(20000)
 
 const attribute = z.strictObject({ base: count, advances: count })
 const fourthSchema = z.strictObject({
+  preferences: z.strictObject({
+    sheetView:z.enum(['classic','main']), legacy:z.boolean(), homebrew:z.boolean(),
+  }).optional(),
   autoTalents: z.boolean().optional(),
   resilience: count, resolve: count, advantage: count, corruption: count,
   levelId: count, motivation: label, sign: label,
@@ -279,6 +282,7 @@ export function createFourth(name: string, race: string, career = ''): Character
     skills: [], talents: [], items: [], spells: [], gold: 0, silver: 0, copper: 0,
     armour: { head: 0, body: 0, leftArm: 0, rightArm: 0, leftLeg: 0, rightLeg: 0 },
     fourth: { resilience, resolve: resilience, advantage: 0, corruption: 0, woundAdjustment: 0,
+      preferences:{sheetView:'classic',legacy:false,homebrew:false},
       levelId: 0, motivation: '', sign: '', shortGoal: '', longGoal: '', party: '', effects: '' },
   }, true))
 }

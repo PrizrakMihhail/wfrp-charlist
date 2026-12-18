@@ -5,14 +5,12 @@ import {standardRates} from './wallet'
 import {recalc} from './model'
 import {BookOpen,Coins,Library,Medal} from 'lucide-react'
 import {Form,Panel,type SheetProps} from './ui'
-import {useContent,type ContentOptions} from './content'
+import {preferencesFor} from './content'
 import {defaultCoinRate} from './load'
 import './settings.css'
 
 export type SheetView='classic'|'main'
 type Props=Pick<SheetProps,'c'|'save'>&{
-  view:SheetView
-  apply:(view:SheetView,options:ContentOptions)=>void
   close:()=>void
 }
 const Preview=memo(function Preview({c,view}:{c:Props['c'];view:SheetView}){
@@ -29,14 +27,14 @@ const Preview=memo(function Preview({c,view}:{c:Props['c'];view:SheetView}){
   </div>
 })
 
-export function Settings({c,save,view,apply,close}:Props){
-  const options=useContent()
-  const [sheet,setSheet]=useState(view)
+export function Settings({c,save,close}:Props){
+  const options=preferencesFor(c)
+  const [sheet,setSheet]=useState(options.sheetView)
   const [weight,setWeight]=useState(c.countCoinWeight===true)
   const [rate,setRate]=useState(String(c.coinsPerWeight??defaultCoinRate))
   return <div className="container settings-page">
     <button className="outline" onClick={close}>← К персонажу</button>
-    <h1>Настройки</h1>
+    <h1>Настройки · {c.name}</h1>
     <Panel icon={BookOpen} title="Вид листа персонажа">
       <div className="sheet-previews" role="group" aria-label="Вид листа">
         {(['classic','main'] as const).map(v=><div key={v}>
@@ -50,24 +48,21 @@ export function Settings({c,save,view,apply,close}:Props){
     <Form close={close} submit={data=>{
       const entered=Number(rate)
       const coinsPerWeight=Number.isInteger(entered)&&entered>=1&&entered<=999999?entered:c.coinsPerWeight
-      const changedRate=coinsPerWeight!==(c.coinsPerWeight??defaultCoinRate)
       const silverPerGold=Number(data.get('silverPerGold'))
       const copperPerSilver=Number(data.get('copperPerSilver'))
-      const changedExchange=silverPerGold!==(c.silverPerGold??standardRates.silverPerGold)
-        ||copperPerSilver!==(c.copperPerSilver??standardRates.copperPerSilver)
       const autoTalents=data.has('autoTalents')
-      const next={...c,countCoinWeight:weight,coinsPerWeight,silverPerGold,copperPerSilver}
-      if(c.fourth&&autoTalents!==!!c.fourth.autoTalents)
-        save(recalc({...next,fourth:{...c.fourth,autoTalents}}))
-      else if(weight!==(c.countCoinWeight===true)||changedRate||changedExchange) save(next)
-      apply(sheet,{legacy:data.has('legacy'),homebrew:data.has('homebrew')})
+      if(!c.fourth) return
+      const preferences={sheetView:sheet,legacy:data.has('legacy'),homebrew:data.has('homebrew')}
+      const next={...c,countCoinWeight:weight,coinsPerWeight,silverPerGold,copperPerSilver,
+        fourth:{...c.fourth,autoTalents,preferences}}
+      save(autoTalents!==!!c.fourth.autoTalents?recalc(next):next)
     }}>
       <Panel icon={Library} title="Справочники">
         <label><input type="checkbox" name="legacy" defaultChecked={options.legacy}/>
           <span>Устаревший контент<small>Показывать записи с пометкой «неактуально».</small></span></label>
         <label><input type="checkbox" name="homebrew" defaultChecked={options.homebrew}/>
           <span>Домашние правила<small>Показывать записи из источника «Домашнее правило».</small></span></label>
-        <p className="hint">Вид листа и фильтры действуют для всех персонажей в этом браузере. Уже выбранные записи сохраняются.</p>
+        <p className="hint">Вид листа и фильтры сохраняются у персонажа «{c.name}». Уже выбранные записи сохраняются.</p>
       </Panel>
       <Panel icon={Medal} title="Таланты">
         <label><input type="checkbox" name="autoTalents" defaultChecked={!!c.fourth?.autoTalents}/>

@@ -2,9 +2,9 @@ import { useTabSwipe } from './tabSwipe'
 import { ClassicSheet } from './ClassicSheet'
 import { Personal, PlayerSheet } from './Player'
 import { Development } from './Development'
-import {Settings,type SheetView} from './Settings'
+import {Settings} from './Settings'
 import {PlannerPage} from './PlannerPage'
-import {ContentContext,contentKey,readContent} from './content'
+import {ContentContext,preferencesFor,withPreferences} from './content'
 import { Settings as SettingsIcon, TrendingUp } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Backpack, BookOpen, Library, Check, ChevronDown, CircleAlert, CloudCheck, CloudUpload,
@@ -29,7 +29,7 @@ const tabs = [
 type Tab = typeof tabs[number][0]
 type Dialog = 'roster' | 'copy' | 'new' | 'edit' | 'delete' | 'roll' | 'account'
 const subtitle = (c: Character) => [c.race, c.career].filter(Boolean).join(' · ')
-const saveFile = (c: Character) => download(c, exportJSON(c))
+const saveFile = (c: Character) => download(c, exportJSON(withPreferences(c)))
 
 function Google() {
   return <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
@@ -47,7 +47,6 @@ function ageText(value: string) {
   return value + ' ' + (ending === 'one' ? 'год' : ending === 'few' ? 'года' : 'лет')
 }
 
-const sheetViewKey='wfrp4.sheetView'
 
 
 function ThemeSwitch(){
@@ -70,7 +69,8 @@ export function App() {
   const { current: c, owner, account, pending, busy, edition } = lib
   useEffect(() => { document.title = 'WFRP ' + edition + 'e · Лист персонажа' }, [edition])
   const [page,setPage] = useState(location.hash)
-  const [content,setContent]=useState(readContent)
+  const content=preferencesFor(c)
+  const {sheetView}=content
   useEffect(()=>{
     function route(){
       setPage(location.hash)
@@ -91,15 +91,6 @@ export function App() {
   const [tab, setTab] = useState<Tab>('overview')
   const [toast, setToast] = useState('')
   const [localSheets, setLocal] = useState<Character[]>([])
-  const [sheetView,setSheetView]=useState<SheetView>(()=>{
-    try { return localStorage.getItem(sheetViewKey)==='main'?'main':'classic' }
-    catch { return 'classic' }
-  })
-  function chooseSheetView(view:SheetView){
-    setSheetView(view)
-    try { localStorage.setItem(sheetViewKey,view) }
-    catch { setToast('Вид листа изменён только до перезагрузки страницы.') }
-  }
   const [menu, setMenu] = useState(false)
   const actions = useRef<HTMLDivElement>(null)
   const hero = useRef<HTMLDivElement>(null)
@@ -227,12 +218,7 @@ export function App() {
             navigate('development')
             setToast('План применён. Покупки добавлены в журнал опыта.')
           }}/> : page==='#settings' && c.fourth ?
-          <Settings key={c.id} {...props} close={leaveSheet} view={sheetView} apply={(view,options)=>{
-            chooseSheetView(view)
-            setContent(options)
-            try {localStorage.setItem(contentKey,JSON.stringify(options))}
-            catch {setToast('Фильтры изменены только до перезагрузки страницы.')}
-          }}/> : page==='#sheet' && c.fourth ? <div className="container sheet-page">
+          <Settings key={c.id} {...props} close={leaveSheet}/> : page==='#sheet' && c.fourth ? <div className="container sheet-page">
           <div className="sheet-tools">
             <button className="outline" onClick={leaveSheet}>← К персонажу</button>
             {sheetView==='classic'&&<button className="quiet" onClick={()=>window.print()}><Printer/>Печать / PDF</button>}

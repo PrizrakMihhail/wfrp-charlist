@@ -2,9 +2,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import races from '../src/data/races.json'
 import sample from '../docs/example.json?raw'
 import {
-  charSchema, createCharacter, exportJSON, importJSON, MAX_FILE_BYTES,
+  charSchema, createCharacter, createFourth, exportJSON, importJSON, MAX_FILE_BYTES,
   skillTarget, statKeys, statsOf, type Skill,
 } from '../src/model'
+
+it('выбирает портрет огра при создании и сохраняет ручной выбор в JSON',()=>{
+  const c=createFourth('Гром','Огры')
+  expect(c.portrait).toBe(8)
+  expect(importJSON(exportJSON(c)).portrait).toBe(8)
+  expect(importJSON(exportJSON({...c,portrait:2})).portrait).toBe(2)
+})
 
 const player = () => createCharacter('Клара', 'Человек', 'Студент')
 
@@ -96,7 +103,7 @@ describe('Обмен листами', () => {
 
   it.each([
     { name: '  ' }, { name: 'а'.repeat(121) }, { notes: '\u0000' }, { notes: '\uD800' },
-    { id: 'foreign' }, { updatedAt: '2021-02-29T00:00:00Z' }, { portrait: 8 },
+    { id: 'foreign' }, { updatedAt: '2021-02-29T00:00:00Z' }, { portrait: 9 },
     { wounds: 2, maxWounds: 1 }, { fortune: 1, fate: 0 }, { xp: 50, spentXP: 100 },
     { copper: -1 }, { movement: 2.5 }, { attacks: '1' }, { stats: {} }, { armour: {} },
     { skills: [{ name: 'Торг', stat: 'fel', basic: true, level: 4 }] },

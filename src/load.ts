@@ -42,7 +42,7 @@ export function calculateLoad(c:Character,limit:number){
     if(!t.equipped&&t.packedIn) Object.assign(rows[i],pack(t.packedIn,rows[i].raw))
   })
   const rate=c.coinsPerWeight??defaultCoinRate
-  const coins=c.fourth&&c.countCoinWeight!==false?Math.floor((c.gold+c.silver+c.copper)/rate):0
+  const coins=c.fourth&&c.countCoinWeight===true?Math.floor((c.gold+c.silver+c.copper)/rate):0
   const money=pack(c.coinBag,coins)
   const total=round(rows.reduce((sum,row)=>sum+row.net,money.net))
   const tier=!c.fourth||total<=limit?0:total<=2*limit?1:total<=3*limit?2:3

@@ -1,7 +1,7 @@
 import { StartingChoices } from './StartingChoices'
 import { useState } from 'react'
 import { Dices } from 'lucide-react'
-import { createCharacter, createFourth, fourthKeys, profileOf, recalc, health, resourceLimits, statKeys, type Character, type Edition } from './model'
+import { createCharacter, createFourth, fourthKeys, ogrePortrait, profileOf, recalc, health, resourceLimits, statKeys, type Character, type Edition } from './model'
 import { labels2, names4 } from './fourth'
 import { CareerFields, careerValues } from './FourthFields'
 import peoples from './data/4e/peoples.json'
@@ -82,19 +82,21 @@ export function Identity({ c, save, close, edition = 2 }: Omit<EditorProps, 'c'>
     <div hidden={second}>
     <Form close={close} next={wizard} submit={submit} label={c ? 'Сохранить' : wizard?'Далее':'Создать персонажа'}>
       <div className="portraits">
-        {Array.from({ length: 8 }, (_, i) =>
-          <button key={i} type="button" aria-pressed={i === portrait} aria-label={'Портрет ' + (i + 1)}
+        {Array.from({ length: four?ogrePortrait+1:8 }, (_, i) =>
+          <button key={i} type="button" aria-pressed={i === portrait} aria-label={i===ogrePortrait?'Портрет огра':'Портрет ' + (i + 1)}
             onClick={() => setPortrait(i)}><Avatar index={i} /></button>)}
       </div>
       <label>Имя персонажа<input name="name" required maxLength={120} defaultValue={c?.name} placeholder="Имя и фамилия" /></label>
       <div className="fields">
         {four ? <RaceFields race={profile.race} editing={!!c} change={race=>{
           const group=profileOf(race)
+          if(race==='Огры') setPortrait(ogrePortrait)
+          else if(group&&(!c||portrait===ogrePortrait)&&group!==profileOf(profile.race))
+            setPortrait([0,2,6,4,4,6][group.id-1]+portrait%2)
           if(c||group===profileOf(profile.race)){
             setProfile({...profile,race})
           }else{
             reroll(race)
-            setPortrait([0,2,6,4,4,6,2][group!.id-1]+portrait%2)
           }
         }}/> : <label>Раса{c ? <input name="race" list="races" maxLength={120} defaultValue={c.race} /> :
           <select name="race" value={profile.race} onChange={e => {

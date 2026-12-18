@@ -66,7 +66,7 @@ header { background: #131315; border-bottom: 1px solid #5b4b33; position: relati
 }
 .header-content { height: 73px; gap: 27px }
 .brand { gap: 11px; text-transform: uppercase; user-select: none; color: #f1deb9 }
-.brand img { width: 59px; filter: drop-shadow(0 1px 3px #0006) }
+.brand img { width: 46px; filter: drop-shadow(0 1px 2px #0005) }
 .brand div { font: 700 22px/.95 var(--title); letter-spacing: .025em }
 .brand span { display: block; font: 700 9px/1 'Manrope Variable', sans-serif; letter-spacing: .3em; text-align: center; margin-top: 5px; color: var(--gold) }
 .brand i { font: 600 21px/1 var(--title); margin-left: -4px; color: var(--gold) }
@@ -91,6 +91,7 @@ header { background: #131315; border-bottom: 1px solid #5b4b33; position: relati
   display: block; width: 100%; aspect-ratio: 1; background: url('/faces.png') 0 0 / 400% 200% no-repeat;
   border-radius: 50%; box-shadow: inset 0 0 0 1px #d8b06ea1, inset 0 0 14px #0005;
 }
+.avatar.ogre-avatar {background: url('/ogre.webp') center / cover no-repeat}
 .portrait i, .diamond {
   width: 8px; height: 8px; background: var(--gold); box-shadow: 0 0 0 2px #312617; transform: rotate(45deg);
 }

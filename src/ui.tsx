@@ -1,7 +1,7 @@
 import {checkBonuses,flipSource} from './talentEffects'
 import { useEffect, useRef, useState, type ReactNode, type FormEvent } from 'react'
 import { Pencil, X, Dices, type LucideIcon } from 'lucide-react'
-import { flippedSuccess,testResult4, type Character } from './model'
+import { flippedSuccess,testResult4, ogrePortrait, type Character } from './model'
 
 export type Check = { name: string; skill?:string; target: number }
 export type SheetProps = {
@@ -11,6 +11,7 @@ export type SheetProps = {
 }
 
 export function Avatar({ index }: { index: number }) {
+  if(index===ogrePortrait) return <span className="avatar ogre-avatar"/>
   return <span className="avatar" style={{ backgroundPosition: (index % 4) * 100 / 3 + '% ' + Math.floor(index / 4) * 100 + '%' }} />
 }
 

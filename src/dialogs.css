@@ -47,6 +47,7 @@ textarea { min-height: 115px; resize: vertical }
 .fields.three { grid-template-columns: repeat(3, minmax(0, 1fr)) }
 .form-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: flex-end; border-top: 1px solid var(--edge); padding-top: 18px; margin-top: 3px }
 .portraits { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px }
+.edition-4 .portraits {grid-template-columns:repeat(9,minmax(0,1fr))}
 .portraits button { border-radius: 50%; opacity: .7 }
 .portraits button:hover, .portraits button[aria-pressed="true"] { opacity: 1; box-shadow: 0 0 0 2px var(--gold) }
 .modal-body .roster-row { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--rule) }
@@ -70,6 +71,7 @@ textarea { min-height: 115px; resize: vertical }
 @media (max-width: 560px) {
   .portraits, .fields.eight { grid-template-columns: repeat(4, minmax(0, 1fr)) }
   .portraits { width: 88%; justify-self: center }
+  .edition-4 .portraits {grid-template-columns:repeat(5,minmax(0,1fr));width:100%}
   .fields { gap: 10px }
   .fields:not(.three, .eight) { grid-template-columns: 1fr }
   .stat-edit, .stat-edit > div:first-child { font-size: 13px }

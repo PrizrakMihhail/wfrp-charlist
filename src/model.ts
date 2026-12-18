@@ -6,6 +6,7 @@ import profiles from './data/4e/profiles.json'
 import peoples from './data/4e/peoples.json'
 
 export type Edition = 2 | 4
+export const ogrePortrait = 8
 export const fourthKeys = ['ws', 'bs', 's', 't', 'i', 'ag', 'dex', 'int', 'wp', 'fel'] as const
 export type Attribute = typeof fourthKeys[number]
 
@@ -50,7 +51,7 @@ const characterFields = z.strictObject({
   name: label.regex(/\S/),
   race: label,
   career: label,
-  portrait: z.int().min(0).max(7),
+  portrait: z.int().min(0).max(ogrePortrait),
   age: label,
   gender: label.optional(),
   personal: z.strictObject({
@@ -270,7 +271,8 @@ export function createFourth(name: string, race: string, career = ''): Character
   const fate = p.fate + Math.ceil(p.extra / 2)
   const resilience = p.resilience + Math.floor(p.extra / 2)
   return charSchema.parse(recalc({
-    ...identity(), name, race, career, portrait: 0, stats, age: '', origin: '', appearance: '', history: '', notes: '',
+    ...identity(), name, race, career, portrait: race==='Огры'?ogrePortrait:0, stats, age: '', origin: '', appearance: '', history: '', notes: '',
+    countCoinWeight:false,
     movement: p.movement, fate, fortune: fate, wounds: 0, maxWounds: 0,
     attacks: 0, magic: 0, insanity: 0, xp: 0, spentXP: 0,
     skills: [], talents: [], items: [], spells: [], gold: 0, silver: 0, copper: 0,

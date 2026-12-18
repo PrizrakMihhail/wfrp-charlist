@@ -69,6 +69,9 @@ it('считает монеты и вместимость кошелька',()=>
   c.gold=199
   expect(loadStatus(c).total).toBe(0)
   c.silver=201
+  expect(loadStatus(c).total).toBe(0)
+  expect(loadStatus({...c,countCoinWeight:undefined}).total).toBe(0)
+  c.countCoinWeight=true
   expect(loadStatus(c).total).toBe(2)
   c.items=[{...base,weight:0,capacity:1,bagId:'wallet'}]
   c.coinBag='wallet'
@@ -83,6 +86,7 @@ it('считает монеты и вместимость кошелька',()=>
 it('сохраняет индивидуальную норму монет и считает только полные группы',()=>{
   const c=example()
   c.coinsPerWeight=100
+  c.countCoinWeight=true
   c.gold=99
   c.silver=100
   const copy=importJSON(exportJSON(c))

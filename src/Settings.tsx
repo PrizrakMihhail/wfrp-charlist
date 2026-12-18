@@ -32,7 +32,7 @@ const Preview=memo(function Preview({c,view}:{c:Props['c'];view:SheetView}){
 export function Settings({c,save,view,apply,close}:Props){
   const options=useContent()
   const [sheet,setSheet]=useState(view)
-  const [weight,setWeight]=useState(c.countCoinWeight!==false)
+  const [weight,setWeight]=useState(c.countCoinWeight===true)
   const [rate,setRate]=useState(String(c.coinsPerWeight??defaultCoinRate))
   return <div className="container settings-page">
     <button className="outline" onClick={close}>← К персонажу</button>
@@ -59,7 +59,7 @@ export function Settings({c,save,view,apply,close}:Props){
       const next={...c,countCoinWeight:weight,coinsPerWeight,silverPerGold,copperPerSilver}
       if(c.fourth&&autoTalents!==!!c.fourth.autoTalents)
         save(recalc({...next,fourth:{...c.fourth,autoTalents}}))
-      else if(weight!==(c.countCoinWeight!==false)||changedRate||changedExchange) save(next)
+      else if(weight!==(c.countCoinWeight===true)||changedRate||changedExchange) save(next)
       apply(sheet,{legacy:data.has('legacy'),homebrew:data.has('homebrew')})
     }}>
       <Panel icon={Library} title="Справочники">
@@ -88,7 +88,7 @@ export function Settings({c,save,view,apply,close}:Props){
         <label><input type="checkbox" checked={weight} onChange={e=>setWeight(e.target.checked)}/>Учитывать вес монет</label>
         <label>Монет на единицу нагрузки<input type="number" inputMode="numeric" min={1} max={999999} required disabled={!weight}
           value={rate} onChange={e=>setRate(e.target.value)}/></label>
-        <p className="hint">Только для персонажа «{c.name}». По умолчанию каждые {defaultCoinRate} монет весят 1 единицу.</p>
+        <p className="hint">Только для персонажа «{c.name}». Учёт веса по умолчанию выключен. Стандартная норма — {defaultCoinRate} монет на единицу веса.</p>
       </Panel>
     </Form>
   </div>

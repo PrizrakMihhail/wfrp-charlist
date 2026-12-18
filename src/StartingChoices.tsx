@@ -6,7 +6,7 @@ import {record,today} from './experience'
 import { useState } from 'react'
 import { careerInfo, catalogue4, names4, splitSkills } from './fourth'
 import { fourthKeys, recalc, resourceLimits, type Character, type Skill } from './model'
-import { Form, Modal, field, num } from './ui'
+import { Form, field, num } from './ui'
 import peoples from './data/4e/peoples.json'
 import random from './data/4e/random-talents.json'
 import './starting.css'
@@ -129,20 +129,18 @@ function Advances({c}:{c:Character}){
   </section>
 }
 
-type Props={c:Character;save:(c:Character)=>void;close:()=>void;cancel:()=>void;back:()=>void}
-export function StartingChoices({c,save,close,cancel,back}:Props){
+type Props={c:Character;next:(c:Character,missing:string[])=>void;close:()=>void;cancel:()=>void;back:()=>void}
+export function StartingChoices({c,next,close,cancel,back}:Props){
   const people=c.customRace?undefined:peoples.find(p=>p.name===c.race)
   const [levels,set]=useState<Record<number,number>>({})
   const count=(n:number)=>Object.values(levels).filter(v=>v===n).length
-  const [pending,setPending]=useState<{sheet:Character;missing:string[]}>()
   const content=useContent()
   function submit(data:FormData){
     const missing:string[]=[]
     const sheet=finishCreation(c,data,missing,content)
-    if(missing.length) setPending({sheet,missing})
-    else {save(sheet);close()}
+    next(sheet,missing)
   }
-  return <><Form next close={close} back={back} cancel={cancel} label="Создать персонажа" submit={submit}>
+  return <Form next close={close} back={back} cancel={cancel} label="Далее" submit={submit}>
     <p className="hint">{c.name} · {c.race} · Начальные улучшения не расходуют опыт.</p>
     {!people?<CustomAncestry/>:<><section><h3>Таланты народа</h3>
       <div className="start-grid">{talentSlots(people.talents).map((slot,i)=><Talent key={i} slot={slot} index={i}/>)}</div>
@@ -162,10 +160,4 @@ export function StartingChoices({c,save,close,cancel,back}:Props){
     <Advances c={c} key={careerInfo(c.fourth!.levelId).career?.id??0}/>
     <StartingGearFields levelId={c.fourth!.levelId}/>
   </Form>
-  {pending && <Modal title="Создать персонажа с пропусками?" close={()=>setPending(undefined)}>
-    <Form close={close} cancel={()=>setPending(undefined)} label="Создать персонажа" submit={()=>save(pending.sheet)}>
-      <ul>{pending.missing.map((gap,i)=><li key={i}>{gap}</li>)}</ul>
-      <p className="hint">Сохранятся выбранные улучшения и вещи. Пропущенные пункты можно добавить позже в листе персонажа.</p>
-    </Form>
-  </Modal>}</>
 }

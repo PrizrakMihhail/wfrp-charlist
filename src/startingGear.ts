@@ -17,11 +17,15 @@ function gearOptions(content:typeof defaults){
   }
   return variants
 }
+export function firstLevel(levelId:number){
+  const {level}=careerInfo(levelId)
+  return level?.tier===1?level:levels.find(t=>t.career===level?.career&&t.tier===1)
+}
 export function startingSets(levelId:number,content=defaults){
   const variants=gearOptions(content)
   const {career,level}=careerInfo(levelId)
   if(!career||!level) return []
-  const first=level.tier===1?level:levels.find(t=>t.career===career.id&&t.tier===1)!
+  const first=firstLevel(levelId)!
   return [
     {title:'Класс · '+career.group,text:classes.get(career.group)??'',id:'class'},
     {title:'Первая ступень · '+first.name,text:first.equipment,id:'career'+first.id},

@@ -1,4 +1,5 @@
 import { StartingChoices } from './StartingChoices'
+import {StartingCareer} from './StartingCareer'
 import { useState } from 'react'
 import { Dices } from 'lucide-react'
 import { createCharacter, createFourth, fourthKeys, ogrePortrait, profileOf, recalc, health, resourceLimits, statKeys, type Character, type Edition } from './model'
@@ -74,7 +75,8 @@ export function Identity({ c, save, close, edition = 2 }: Omit<EditorProps, 'c'>
   const four = edition === 4
   const wizard = four && !c
   const [draft,setDraft]=useState<Character>()
-  const [second,setSecond]=useState(false)
+  const [step,setStep]=useState(1)
+  const [start,setStart]=useState<{sheet:Character;missing:string[]}>()
   const [confirming,confirm]=useState(false)
   const cancel=()=>confirm(true)
   const species = four ? peoples : races
@@ -120,11 +122,12 @@ export function Identity({ c, save, close, edition = 2 }: Omit<EditorProps, 'c'>
     }
     if(wizard){
       setDraft(updated)
-      setSecond(true)
+      setStep(2)
     } else save(recalc(updated, !c))
   }
-  return <><Modal title={c ? 'Профиль персонажа' : wizard ? (second?'Начальные улучшения · 2 из 2':'Новый персонаж · 1 из 2') : 'Новый персонаж'} close={second?cancel:close} wide>
-    <div className="identity-form" hidden={second}>
+  const title=['Новый персонаж','Начальные улучшения','Навыки и талант карьеры'][step-1]
+  return <><Modal title={c ? 'Профиль персонажа' : wizard ? title+' · '+step+' из 3' : 'Новый персонаж'} close={step>1?cancel:close} wide>
+    <div className="identity-form" hidden={step!==1}>
     <Form close={close} next={wizard} submit={submit} label={c ? 'Сохранить' : wizard?'Далее':'Создать персонажа'}>
       <div className="portraits">
         {Array.from({ length: four?ogrePortrait+1:8 }, (_, i) =>
@@ -160,7 +163,10 @@ export function Identity({ c, save, close, edition = 2 }: Omit<EditorProps, 'c'>
       </>}
     </Form>
     </div>
-    {draft && <div hidden={!second}><StartingChoices key={draft.customRace?'custom':draft.race} c={draft} save={save} close={close} cancel={cancel} back={()=>setSecond(false)}/></div>}
+    {draft && <div hidden={step!==2}><StartingChoices key={draft.customRace?'custom':draft.race} c={draft}
+      next={(sheet,missing)=>{setStart({sheet,missing});setStep(3)}} close={close} cancel={cancel} back={()=>setStep(1)}/></div>}
+    {start&&<div hidden={step!==3}><StartingCareer key={start.sheet.fourth!.levelId} {...start} save={save}
+      close={close} cancel={cancel} back={()=>setStep(2)}/></div>}
   </Modal>
   {confirming && <Modal title="Отменить создание персонажа?" close={()=>confirm(false)}>
     <p>Все введённые данные и выбранные улучшения будут потеряны.</p>

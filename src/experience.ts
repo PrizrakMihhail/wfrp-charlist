@@ -83,7 +83,7 @@ export function canSpecialize(kind:Kind, item:Choice) {
   if (kind==='skill') return skills.some(s=>s.group && s.name===item.name)
   return item.name.includes('(') && talents.some(t=>t.name===item.name)
 }
-function talentMax(c:Character, name:string) {
+export function talentMax(c:Character, name:string) {
   const cap = talentCaps.get(base(name))
   if (!cap || cap === 'Нет') return
   if (Number(cap)) return Number(cap)

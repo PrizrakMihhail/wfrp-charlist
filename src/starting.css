@@ -42,3 +42,11 @@ dialog:has(.identity-form) .modal-body select:hover {border-color:var(--gold)}
   .fields.three.resource-allocation {grid-template-columns:repeat(2,minmax(0,1fr))}
   .resource-allocation>label:last-child {grid-column:1/-1}
 }
+.career-start-row {display:grid;grid-template-columns:minmax(0,1fr) 36px 46px 36px;align-items:center;gap:6px;padding:7px 0;border-top:1px solid var(--rule);font-size:14px;overflow-wrap:anywhere}
+.career-start-row small {display:block;color:var(--gold)}
+.career-start-row .outline,.career-start-row>input[type=number] {padding-inline:0;text-align:center;min-height:38px}
+.career-start-row>div {min-width:0}
+@media(max-width:500px){
+  .career-start-row:has(select,input[type=text])>div {grid-column:1/-1}
+  .career-start-row:has(select,input[type=text])>button:first-of-type {grid-column:2}
+}

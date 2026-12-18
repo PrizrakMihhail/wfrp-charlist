@@ -10,10 +10,7 @@ import talents from './data/4e/talents.json'
 const levels=[5,5,5,3,3,3]
 const own='__custom'
 
-export function customAncestry(data:FormData,gaps:string[],content=defaults){
-  const selected:Skill[]=[]
-  const learned:{name:string;rank:number;notes:string}[]=[]
-  function read(key:string,skill:boolean){
+export function readPick(data:FormData,key:string,skill:boolean,gaps:string[],content=defaults){
     const choice=field(data,key)
     if(!choice) return
     const template=(skill?skills:talents).find(t=>t.name===choice&&allowed(t,content))
@@ -24,25 +21,33 @@ export function customAncestry(data:FormData,gaps:string[],content=defaults){
     if(name.length>120) throw new Error('Сократите название до 120 символов.')
     return name
   }
-  levels.forEach((level,i)=>{
-    const key='raceSkill'+i
-    const name=read(key,true)
+export function readSkill(data:FormData,key:string,level:number,gaps:string[],content=defaults):Skill|undefined{
+    const name=readPick(data,key,true,gaps,content)
     if(!name) return
     const template=skills.find(s=>s.name===field(data,key))
     const stat=fourthKeys.find(k=>k===(template?.stat??field(data,key+'-stat')))
     if(!stat) throw new Error('Укажите характеристику пользовательского навыка.')
-    selected.push({name,level,stat,basic:template?.basic??data.has(key+'-basic')})
+    return {name,level,stat,basic:template?.basic??data.has(key+'-basic')}
+}
+
+export function customAncestry(data:FormData,gaps:string[],content=defaults){
+  const selected:Skill[]=[]
+  const learned:{name:string;rank:number;notes:string}[]=[]
+  levels.forEach((level,i)=>{
+    const key='raceSkill'+i
+    const skill=readSkill(data,key,level,gaps,content)
+    if(skill) selected.push(skill)
   })
   for(const key of data.keys()){
     if(!/^raceTalent\d+$/.test(key)) continue
-    const name=read(key,false)
+    const name=readPick(data,key,false,gaps,content)
     if(name) learned.push({name,rank:1,notes:''})
   }
   if(!learned.length) gaps.push('Не выбраны таланты пользовательской расы')
   return {skills:selected,talents:learned}
 }
 
-function Pick({id,title,skill=false}:{id:string;title:string;skill?:boolean}){
+export function Pick({id,title,skill=false}:{id:string;title:string;skill?:boolean}){
   const content=useContent()
   const [value,set]=useState('')
   const list=skill?skills:talents

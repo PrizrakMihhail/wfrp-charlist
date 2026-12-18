@@ -78,7 +78,7 @@ it('не подставляет стандартные таланты при с�
   const empty=finishCreation(c,new FormData(),[])
   expect(empty.talents).toEqual([])
   expect(empty.skills).toEqual([])
-  const html=renderToStaticMarkup(<StartingChoices c={c} save={()=>{}} close={()=>{}} cancel={()=>{}} back={()=>{}}/>)
+  const html=renderToStaticMarkup(<StartingChoices c={c} next={()=>{}} close={()=>{}} cancel={()=>{}} back={()=>{}}/>)
   expect(html).toContain('Свой навык')
   expect(html).toContain('Свой талант')
   expect(html).not.toContain('Таланты народа')

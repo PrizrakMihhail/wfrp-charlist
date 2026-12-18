@@ -13,6 +13,38 @@ type EditorProps = { c: Character; save: (c: Character) => void; close: () => vo
 
 const raceGroups = [...new Set(peoples.map(p=>p.profile))]
 
+type RaceProfile=NonNullable<ReturnType<typeof profileOf>>
+export function startingResources(p:RaceProfile,fate:number,resilience:number){
+  if(![fate,resilience].every(n=>Number.isInteger(n)&&n>=0)||fate+resilience!==p.extra)
+    throw new Error('Распределите ровно '+p.extra+' доп. п. между Судьбой и Упорством.')
+  return {fate:p.fate+fate,resilience:p.resilience+resilience}
+}
+
+function ResourceAllocation({p,initial}:{p:RaceProfile;initial:number}){
+  const [points,setPoints]=useState({fate:String(initial),resilience:String(p.extra-initial)})
+  function allocation(key:'fate'|'resilience',title:string){
+    const other=key==='fate'?'resilience':'fate'
+    return <label>{title}
+      <span className="resource-sum">{p[key]} +
+        <input type="number" name={key} aria-label={title+' · дополнительные очки'} min={0} max={p.extra}
+          inputMode="numeric" required value={points[key]} onFocus={e=>e.currentTarget.select()}
+          onChange={e=>{
+            const value=e.target.value
+            if(!value) setPoints({...points,[key]:''})
+            else if(Number.isInteger(+value)&&+value>=0&&+value<=p.extra)
+              setPoints({...points,[key]:String(+value),[other]:String(p.extra-Number(value))})
+          }}/>
+        = <b>{points[key]===''?'—':p[key]+Number(points[key])}</b>
+      </span>
+    </label>
+  }
+  return <>
+    <p className="hint">Дополнительных очков — {p.extra}. Введите прибавку к одному показателю, остаток перейдёт во второй.</p>
+    {allocation('resilience','Упорство')}
+    {allocation('fate','Судьба')}
+  </>
+}
+
 export function RaceFields({race,secondEdition=false,manual,change}:{race:string;editing?:boolean;manual?:boolean;secondEdition?:boolean;change:(race:string)=>void}){
   const group=manual?undefined:secondEdition?races.find(r=>r.name===race)?.name:peoples.find(p=>p.name===race)?.profile
   const variants=peoples.filter(p=>p.profile===group)
@@ -52,6 +84,7 @@ export function Identity({ c, save, close, edition = 2 }: Omit<EditorProps, 'c'>
   const [portrait, setPortrait] = useState(c?.portrait ?? 0)
   const [profile, setProfile] = useState(() => c ?? generate('Новый персонаж', species[0].name, ''))
   const manual=!!profile.customRace||!species.some(r=>r.name===profile.race)
+  const standard=four&&!manual?profileOf(profile.race):undefined
   function changeRace(race:string){
     if(!race){
       setProfile({...profile,race:'',customRace:true})
@@ -78,15 +111,11 @@ export function Identity({ c, save, close, edition = 2 }: Omit<EditorProps, 'c'>
     if (four) Object.assign(updated, careerValues(form, profile))
     if (!c) {
       for (const key of keys) updated.stats[key] = { base: num(form, key), advances: 0 }
-      if (updated.fourth) {
-        const p = manual?undefined:profileOf(updated.race)
-        const resilience = num(form, 'resilience')
-        const fate = num(form, 'fate')
-        if (p && (fate < p.fate || resilience < p.resilience || fate + resilience !== p.fate + p.resilience + p.extra))
-          throw new Error('Распределите ровно ' + p.extra + ' доп. п. между судьбой (' + p.fate + ') и упорством (' + p.resilience + ').')
-        updated.fourth.resolve = updated.fourth.resilience = resilience
-      } else updated.maxWounds = updated.wounds = num(form, 'maxWounds')
-      updated.fate = updated.fortune = num(form, 'fate')
+      const inputs={fate:num(form,'fate'),resilience:num(form,'resilience')}
+      const totals=standard?startingResources(standard,inputs.fate,inputs.resilience):inputs
+      if (updated.fourth) updated.fourth.resolve = updated.fourth.resilience = totals.resilience
+      else updated.maxWounds = updated.wounds = num(form, 'maxWounds')
+      updated.fate = updated.fortune = totals.fate
       updated.movement = num(form, 'movement')
     }
     if(wizard){
@@ -118,14 +147,16 @@ export function Identity({ c, save, close, edition = 2 }: Omit<EditorProps, 'c'>
         <div key={profile.id}>
           <div className={four ? 'fields ten' : 'fields eight'}>{keys.map(key =>
             <NumberField key={key} name={key} label={statNames[key][0]} value={profile.stats[key]!.base} />)}</div>
-          <div className="fields three">
+          <div className={standard?'fields three resource-allocation':'fields three'}>
+            {standard?<ResourceAllocation p={standard} initial={profile.fate-standard.fate}/>:<>
             {profile.fourth ? <NumberField name="resilience" label="Упорство" value={profile.fourth.resilience} />
               : <NumberField name="maxWounds" label="Раны" value={profile.maxWounds} />}
             <NumberField name="fate" label="Судьба" value={profile.fate} />
+            </>}
             <NumberField name="movement" label="Движение" value={profile.movement} />
           </div>
         </div>
-        {manual?<p className="hint">Значения перенесены из предыдущего выбора. Укажите характеристики и ресурсы своей расы по договорённости с ведущим.{four&&' Здоровье рассчитывается для обычного размера.'}</p>:four ? <p className="hint">Дополнительные пункты уже распределены. Можно перераспределить {profileOf(profile.race)!.extra} между судьбой (от {profileOf(profile.race)!.fate}) и упорством (от {profileOf(profile.race)!.resilience}). Здоровье рассчитается при создании. На следующем шаге выберите навыки, таланты и улучшения характеристик.</p> : <p className="hint">Значения сгенерированы для выбранной расы. Их можно заменить своими. Навыки, таланты и первое повышение добавьте в листе.</p>}
+        {manual?<p className="hint">Значения перенесены из предыдущего выбора. Укажите характеристики и ресурсы своей расы по договорённости с ведущим.{four&&' Здоровье рассчитывается для обычного размера.'}</p>:four ? <p className="hint">Здоровье рассчитается при создании. На следующем шаге выберите навыки, таланты и улучшения характеристик.</p> : <p className="hint">Значения сгенерированы для выбранной расы. Их можно заменить своими. Навыки, таланты и первое повышение добавьте в листе.</p>}
       </>}
     </Form>
     </div>

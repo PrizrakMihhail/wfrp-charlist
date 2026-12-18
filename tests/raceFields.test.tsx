@@ -1,11 +1,23 @@
 import {it,expect} from 'vitest'
 import {renderToStaticMarkup} from 'react-dom/server'
-import {RaceFields,Identity} from '../src/Editors'
+import {RaceFields,Identity,startingResources} from '../src/Editors'
+import profiles from '../src/data/4e/profiles.json'
 import {finishCreation,StartingChoices} from '../src/StartingChoices'
 import {createFourth,exportJSON,importJSON} from '../src/model'
 import peoples from '../src/data/4e/peoples.json'
 
 const fields=(race:string,editing=false)=>renderToStaticMarkup(<RaceFields race={race} editing={editing} change={()=>{}}/>)
+
+it('прибавляет распределённые очки к базе каждой стандартной расы ровно один раз',()=>{
+  for(const p of profiles){
+    for(let n=0;n<=p.extra;n++){
+      expect(startingResources(p,n,p.extra-n)).toEqual({fate:p.fate+n,resilience:p.resilience+p.extra-n})
+    }
+    expect(()=>startingResources(p,0,0)).toThrow()
+    expect(()=>startingResources(p,p.extra,1)).toThrow()
+    expect(()=>startingResources(p,-1,p.extra+1)).toThrow()
+  }
+})
 
 it('показывает подрасы только выбранной расы и сохраняет исходное значение для каждого народа',()=>{
   for(const p of peoples){

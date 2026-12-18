@@ -1,7 +1,7 @@
 import { loadStatus } from './model'
 import { Qualities } from './Qualities'
 import { useState } from 'react'
-import { Backpack, Shield, Shirt, Swords, Minus, Plus } from 'lucide-react'
+import { Backpack, ChevronDown, Shield, Shirt, Swords, Minus, Plus } from 'lucide-react'
 import { damageText, reachText, selectedAmmo, combinedFeatures, categories, gear, isWorn, weapon, zoneAP, forgetAmmo, type Item } from './gear'
 import { unpack } from './load'
 import { zones } from './library'
@@ -72,6 +72,19 @@ function Quantity({item,change}:{item:Item;change:(n:number)=>void}){
 }
 
 export function InventoryList({c,save,edit}:Pick<SheetProps,'c'|'save'> & {edit:(index:number)=>void}){
+  const storageKey='inventory.collapsed.'+c.id
+  const [collapsed,setCollapsed]=useState<Set<string>>(()=>{
+    try {return new Set(JSON.parse(localStorage.getItem(storageKey)??'[]'))}
+    catch {return new Set<string>()}
+  })
+  function toggleContents(id:string){
+    const next=new Set(collapsed)
+    if(next.has(id)) next.delete(id)
+    else next.add(id)
+    setCollapsed(next)
+    try {localStorage.setItem(storageKey,JSON.stringify([...next]))}
+    catch { /* The toggle still works without browser storage. */ }
+  }
   const [view,setView]=useState<number>()
   const [error,setError]=useState('')
   const load=loadStatus(c)
@@ -100,6 +113,9 @@ export function InventoryList({c,save,edit}:Pick<SheetProps,'c'|'save'> & {edit:
       const row=load.rows[i]
       const children=contents.get(i)??[]
       const wallet=load.money.bag===i
+      const count=children.length+Number(wallet)
+      const folded=!!t.bagId&&collapsed.has(t.bagId)
+      const disclosure=(folded?'Развернуть':'Свернуть')+' содержимое · '+t.name
       const action=(worn?'Снять ':'Надеть ')+t.name
       return <div key={i} data-slot={i} data-group={row.bag>=0?'bag-'+row.bag:worn?'worn':'stored'}>
         <div className={'pack-row'+(worn?' worn':'')}>
@@ -109,6 +125,10 @@ export function InventoryList({c,save,edit}:Pick<SheetProps,'c'|'save'> & {edit:
           try {save({...c,items});setError('')}
           catch(e){setError(e instanceof Error?e.message:'Не удалось сохранить порядок предметов.')}
         }}/>
+        {count>0&&t.bagId&&<button type="button" className="pack-fold" aria-expanded={!folded}
+          aria-label={disclosure} title={disclosure} onClick={()=>toggleContents(t.bagId!)}>
+          <ChevronDown size={18}/>{count}
+        </button>}
         <button className="pack-summary" onClick={()=>setView(i)}>
           <span><b>{t.name}</b><small>{categoryName(t)}{row.bag>=0&&' · Внутри: '+c.items[row.bag].name}
             {row.space>0&&<span className={row.used>row.space?'error':''}> · Заполнено {row.used} / {row.space}{row.used>row.space?' · Переполнено':''}</span>}</small></span>
@@ -121,7 +141,7 @@ export function InventoryList({c,save,edit}:Pick<SheetProps,'c'|'save'> & {edit:
         <button className="icon" title={action} aria-label={action} aria-pressed={worn} disabled={!t.quantity} onClick={()=>toggle(t,i)}><Shirt size={18}/></button>
         <Edit what={'предмет «'+t.name+'»'} onClick={()=>edit(i)}/>
         </div>
-        {(children.length>0||wallet)&&<div className="pack-contents" role="group" aria-label={'Содержимое · '+t.name}>
+        {count>0&&!folded&&<div className="pack-contents" role="group" aria-label={'Содержимое · '+t.name}>
           {children.map(renderItem)}
           {wallet&&<div className="pack-wallet">Кошелёк · {c.gold} ЗК · {c.silver} СШ · {c.copper} МП</div>}
         </div>}

@@ -1,4 +1,4 @@
-import {it,expect} from 'vitest'
+import {it,expect,vi} from 'vitest'
 import {renderToStaticMarkup} from 'react-dom/server'
 import {InventoryList} from '../src/InventoryList'
 import {reorderItems} from '../src/ItemGrip'
@@ -21,6 +21,14 @@ it('группирует вещи под надетым контейнером �
   expect(names()).toEqual(['Рюкзак','Свеча','Мел','Плащ','Клинок'])
   expect(render()).toContain('Кошелёк')
   expect(render()).toContain('Переполнено')
+  expect(render()).toContain('Свернуть содержимое · Рюкзак')
+  vi.stubGlobal('localStorage',{getItem:(key:string)=>key==='inventory.collapsed.'+c.id?'["bag"]':null})
+  try {
+    expect(names()).toEqual(['Рюкзак','Плащ','Клинок'])
+    expect(render()).not.toContain('Кошелёк')
+    expect(render()).toContain('Развернуть содержимое · Рюкзак')
+    expect(render()).toContain('Переполнено')
+  } finally {vi.unstubAllGlobals()}
   const rows=loadStatus(c).rows
   expect(reorderItems(c.items,0,1,rows)).toBe(c.items)
   c.items=reorderItems(c.items,3,0,rows)
